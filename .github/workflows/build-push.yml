@@ -11,8 +11,9 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  # 必须与 deploy/compose.yml 里的默认镜像一致：ghcr.io/crimsonphenomenon/projecty
-  IMAGE_NAME: crimsonphenomenon/projecty
+  # 镜像 owner 跟随当前仓库走：换仓库 / 换组织都不用改。
+  # 拉取方 deploy/compose.yml 的默认值 PROJECTY_BACKEND_IMAGE 必须与此一致。
+  IMAGE_NAME: ${{ github.repository_owner }}/projecty
 
 permissions:
   contents: read

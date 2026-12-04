@@ -8,7 +8,7 @@
 # 源码部署：从当前仓库构建镜像
 ./install.sh --source
 
-# 镜像部署：拉取 GHCR 镜像（默认 ghcr.io/crimsonphenomenon/projecty:latest）
+# 镜像部署：拉取 GHCR 镜像（默认 ghcr.io/noconfuse/projecty:latest）
 ./install.sh --image
 ./install.sh --image --tag v1.0.0
 ```

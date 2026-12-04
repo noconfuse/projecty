@@ -142,7 +142,7 @@ if [ "$MODE" = "source" ]; then
   "${COMPOSE[@]}" -f compose.yml -f compose.build.yml up -d --build
 else
   step "镜像部署：拉取镜像并启动"
-  export PROJECTY_BACKEND_IMAGE="${PROJECTY_BACKEND_IMAGE:-ghcr.io/crimsonphenomenon/projecty:${TAG}}"
+  export PROJECTY_BACKEND_IMAGE="${PROJECTY_BACKEND_IMAGE:-ghcr.io/noconfuse/projecty:${TAG}}"
   "${COMPOSE[@]}" -f compose.yml pull
   "${COMPOSE[@]}" -f compose.yml up -d
 fi

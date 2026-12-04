@@ -20,7 +20,7 @@ services:
 
   # 单镜像 = 后端 API + 前端静态产物（axum 直接托管 SPA），无独立前端容器。
   backend:
-    image: ${PROJECTY_BACKEND_IMAGE:-ghcr.io/crimsonphenomenon/projecty:latest}
+    image: ${PROJECTY_BACKEND_IMAGE:-ghcr.io/noconfuse/projecty:latest}
     restart: unless-stopped
     # 必须大于 backend 的 GRACE（15s，见 http/shutdown.rs）：SIGTERM → 排空在途请求 → 退出；
     # 超时才由 Docker 发 SIGKILL。默认 10s 会在排空完成前就把进程砍掉。
