@@ -1,0 +1,540 @@
+/* ── 打印纸基底:/landing 与 /docs 共享 ─────────────────────────────────
+   两页同一个世界观(深色机房纸带 + 奶油打孔卡 + 琥珀信号),共享样式全部集中在这里,
+   页面组件的 <style> 里只留各区块专有样式。
+   ⚠️ 特异性纪律:本文件是全局 CSS,没有 Svelte 作用域哈希。components.css 里有
+   全局 .btn 等类,所以**所有类选择器都带 .landing 前缀**(特异性 0,2,0 压过全局
+   的 0,1,0)。新增共享样式时照此办理,别裸写类名。 */
+
+/* ── 自托管展示字体(子集化产物,构建期就在 static/fonts/,运行时零外部依赖)──
+   PJ Display = Noto Sans SC 900/700 子集(按两页文案裁的字形集 ——
+   展示文字超出字符集会回退系统字体、粗细不一,改文案时注意同步扩子集)。
+   PJ Stencil = Big Shoulders Stencil 900(latin 全量),模板喷印质感,
+   只含拉丁,只能用于 AI AGENT / RUN 这类纯拉丁大字。 */
+@font-face {
+  font-family: 'PJ Display';
+  src: url('/fonts/pj-display-900.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PJ Display';
+  src: url('/fonts/pj-display-700.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PJ Stencil';
+  src: url('/fonts/pj-stencil-900.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* 宋体只用于「印刷品」级别的大字(登录页 slogan)。中文字只有宋体撑得起印刷感,
+   黑体排到多大都还是网页;系统宋体在 Windows 上是 SimSun,放大后不能用,所以自带。 */
+@font-face {
+  font-family: 'PJ Serif';
+  src: url('/fonts/pj-serif-900.woff2') format('woff2');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* 纸张页**固定暗色**,不跟随应用的主题开关(原因见 landing/+page.svelte 文件头注释)。
+   在 .landing 上重新声明暗色令牌 —— 自定义属性会向下继承并覆盖
+   :root[data-theme='light'] 设的值。只声明纸张页真正用到的那些,不整份复制。
+   另外单独写一遍 :root[data-theme='light'] .landing,因为那条选择器在 <html> 上,
+   优先级比 .landing 高,不加这一条会被它盖掉。
+   色系:深炭蓝纸面 + 奶油卡 + 琥珀信号,全部带色相。 */
+.landing,
+:root[data-theme='light'] .landing {
+  color-scheme: dark;
+  --color-bg: #101418;
+  --color-surface: #171c23;
+  --color-surface-raised: #1d232b;
+  --color-border: #2b323c;
+  --color-border-strong: #3a424e;
+  --color-border-weak: #232931;
+  --color-text: #ece7d8;
+  --color-text-secondary: #c9c4b4;
+  --color-text-muted: #91938a;
+  --color-primary: #e9a13b;
+  --color-primary-strong: #f2b45c;
+  --color-primary-soft: rgba(233, 161, 59, 0.14);
+  --color-hover: rgba(255, 255, 255, 0.05);
+
+  /* 奶油打孔卡材质。墨色不是纯黑,带一点绿相(老式油墨)。 */
+  --color-paper: #efe7d3;
+  --color-paper-ink: #1e2320;
+  --color-paper-ink-2: #45483f;
+  --color-paper-muted: #6b6a5e;
+  --color-paper-line: rgba(30, 35, 32, 0.16);
+
+  /* 纸张页局部令牌 —— **刻意不写进 tokens.css**:缓动曲线只有纸张页的入场动效用得上,
+     塞进全局会让 App 内页多出两个没人用的变量。 */
+  --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.landing {
+  position: relative;
+  min-height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 两侧齿孔带:连续打印纸的输纸孔。fixed 贴着视口两缘、贯穿整页滚动,
+   这是「整页是一条纸」的主要信号。孔是深色圆点(看到纸下面的黑暗),
+   带本身比纸面略浅。窄屏(<1160px)内容会顶到边缘,齿孔带让位。 */
+.landing::before,
+.landing::after {
+  content: '';
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 60;
+  width: 24px;
+  background-color: #141a21;
+  background-image: radial-gradient(circle at 50% 15px, #0b0e12 4px, transparent 4.5px);
+  background-size: 24px 30px;
+  background-repeat: repeat-y;
+  pointer-events: none;
+}
+.landing::before {
+  left: 0;
+  border-right: 1px solid var(--color-border-weak);
+}
+.landing::after {
+  right: 0;
+  border-left: 1px solid var(--color-border-weak);
+}
+
+/* 全页噪点。feTurbulence 画一张 160×160 的随机噪声平铺 —— 零额外资源、不引图片文件。
+   ⚠️ 这里**没有**用 currentColor,所以不踩 components.css:214 记的那个坑
+   (data-URI SVG 处于 secure static mode,currentColor 会解析成黑色)。 */
+.landing .grain {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  pointer-events: none;
+  opacity: 0.04;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+.landing .section-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+}
+
+/* ── 撕纸接缝 ─────────────────────────────────────────── */
+/* 连续打印纸两张之间的 perforation:一条通栏虚线。 */
+.landing .perf {
+  margin-top: 64px;
+  border-top: 2px dashed var(--color-border);
+}
+
+/* ── 导航 ───────────────────────────────────────────── */
+/* 默认透明无边框,滚过 12px 才收边(JS 加 .scrolled)。
+   只过渡 background / border-color —— padding 是布局属性,动它会触发重排。 */
+.landing .nav {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 320ms var(--ease-out-quart),
+    border-color 320ms var(--ease-out-quart);
+}
+.landing .nav.scrolled {
+  background: color-mix(in oklab, var(--color-bg) 82%, transparent);
+  backdrop-filter: blur(14px);
+  border-bottom-color: var(--color-border-weak);
+}
+.landing .nav-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+.landing .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  color: var(--color-text);
+}
+.landing .nav-links {
+  display: flex;
+  gap: 26px;
+  font-size: 13.5px;
+  color: var(--color-text-muted);
+}
+/* 链接 hover 用「下划线从左侧擦入」而不是变色 —— 一个 260ms 的 transform,
+   比纯变色更有反馈感,又不至于像加了动效库。 */
+.landing .nav-links a {
+  position: relative;
+  color: inherit;
+  text-decoration: none;
+  transition: color 200ms var(--ease-out-quart);
+}
+.landing .nav-links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out-quart);
+}
+.landing .nav-links a:hover {
+  color: var(--color-text);
+}
+.landing .nav-links a:hover::after {
+  transform: scaleX(1);
+}
+.landing .nav-cta {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+}
+
+/* ── 按钮 ───────────────────────────────────────────── */
+/* ⚠️ .btn / .btn-primary 在 components.css 里是**全局类**(那里主按钮是「反色实心」,
+   暗色下白底黑字)。这里靠 .landing 前缀把特异性提到 0,2,0 压过全局那份(0,1,0)——
+   纸张页用信号色实心、App 内页用反色实心,是刻意的区分。
+   琥珀是「信号/报警」语义:上面只放墨色文字,不放灰字。 */
+.landing .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 16px;
+  border-radius: 3px;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition:
+    background-color 200ms var(--ease-out-quart),
+    border-color 200ms var(--ease-out-quart),
+    color 200ms var(--ease-out-quart),
+    box-shadow 200ms var(--ease-out-quart),
+    transform 200ms var(--ease-out-quart);
+}
+.landing .btn-primary {
+  background: var(--color-primary);
+  color: var(--color-paper-ink);
+}
+.landing .btn-primary:hover {
+  background: var(--color-primary-strong);
+  transform: translateY(-1px);
+  box-shadow: 0 0 0 1px rgba(30, 35, 32, 0.22);
+}
+/* 按下回到原位:1px 的上浮只在 hover 时成立,不然点击会有「陷下去」的错觉 */
+.landing .btn-primary:active {
+  transform: translateY(0);
+}
+/* ghost 只出现在奶油卡上(首屏「查看产品能力」),所以描边和文字都用墨色 */
+.landing .btn-ghost {
+  background: transparent;
+  color: var(--color-paper-ink);
+  border-color: rgba(30, 35, 32, 0.38);
+}
+.landing .btn-ghost:hover {
+  background: rgba(30, 35, 32, 0.06);
+  border-color: rgba(30, 35, 32, 0.62);
+}
+.landing .btn-lg {
+  padding: 12px 24px;
+  font-size: 15px;
+}
+
+/* ── 打孔卡(首屏卡 + 尾卡共用)───────────────────────── */
+/* 奶油卡面 + 左上切角 —— 切角是打孔卡的时代特征(用来辨认一叠卡的方向)。
+   卡上所有文字都是墨色,琥珀只给按钮。 */
+.landing .paper-card {
+  background: var(--color-paper);
+  color: var(--color-paper-ink);
+  clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%, 0 26px);
+}
+/* 卡顶档案行:FORM 编号 / 系列 / 卡序号,mono 小字 + 卡面印刷线 */
+.landing .card-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--color-paper-line);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.18em;
+  color: var(--color-paper-muted);
+}
+
+/* 拉丁大字套 stencil:模板喷印是这个世界的原生大字材质。hero 标题与尾卡 RUN 共用。 */
+.landing .stencil {
+  font-family: 'PJ Stencil', var(--font-mono);
+  font-weight: 900;
+  font-size: 1.04em;
+  letter-spacing: 0.03em;
+}
+
+/* ── 图片框(打印输出)───────────────────────────────── */
+/* 截图统一进 <figure>:顶部一条 mono 图注(PRINT 编号 + 说明 + SRC 归因)+ 整宽图。
+   ⚠️ 不用 box-shadow 投影 —— tokens.css:50 写着「卡片一律不用投影」。 */
+.landing .figure {
+  margin: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  overflow: hidden;
+  transition: border-color 320ms var(--ease-out-quart);
+}
+.landing .figure:hover {
+  border-color: var(--color-border-strong);
+}
+.landing .figure-cap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--color-border-weak);
+  background: var(--color-surface-raised);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--color-text-muted);
+}
+.landing .figure-no {
+  color: var(--color-primary-strong);
+}
+/* 归因字段:台账纪律 —— 声明截图来自哪里,右对齐不抢说明文字 */
+.landing .figure-src {
+  margin-left: auto;
+  letter-spacing: 0.1em;
+}
+.landing .figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transition: transform 700ms var(--ease-out-quart);
+}
+/* 悬停放大 0.8%。只动 transform(GPU 合成),不动宽高。 */
+.landing .figure:hover img {
+  transform: scale(1.008);
+}
+
+/* ── 分节头(档案编号 + 实线 + 标题)─────────────────── */
+.landing .section-head {
+  padding-top: 22px;
+  border-top: 1px solid var(--color-border);
+  margin-bottom: 46px;
+}
+.landing .section-no {
+  margin: 0 0 14px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  letter-spacing: 0.16em;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-primary-strong);
+}
+.landing .section-head h2 {
+  margin: 0 0 10px;
+  font-family: 'PJ Display', var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(23px, 2.6vw, 32px);
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.landing .section-sub {
+  margin: 0;
+  max-width: 640px;
+  font-size: 14.5px;
+  line-height: 1.72;
+  color: var(--color-text-muted);
+  text-wrap: pretty;
+}
+
+/* ── 演算框(LOOP 演示容器)───────────────────────────── */
+/* 与 .figure 同一材质语言(mono 图注栏 + 1px 边,无投影),
+   底色用 --color-bg 让框「陷」进卡里。 */
+.landing .stage {
+  border: 1px solid var(--color-border-weak);
+  border-radius: 4px;
+  background: var(--color-bg);
+  overflow: hidden;
+}
+.landing .stage-cap {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--color-border-weak);
+  background: var(--color-surface-raised);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.05em;
+  color: var(--color-text-muted);
+}
+.landing .stage-no {
+  color: var(--color-primary-strong);
+}
+.landing .stage-src {
+  margin-left: auto;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+.landing .stage-body {
+  padding: 14px 16px 16px;
+}
+
+/* ── 尾卡 ───────────────────────────────────────────── */
+/* 一叠打孔卡的最后一张通常是 RUN(执行)卡。stencil 巨字 + 档案行收尾。 */
+.landing .cta {
+  padding: 72px 24px 96px;
+}
+.landing .tail-card {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 34px 48px 44px;
+  text-align: center;
+}
+.landing .tail-card .card-meta {
+  margin-bottom: 30px;
+}
+.landing .tail-run {
+  margin: 4px 0 8px;
+  font-size: clamp(72px, 11vw, 128px);
+  line-height: 0.95;
+  letter-spacing: 0.04em;
+  color: var(--color-paper-ink);
+}
+.landing .tail-title {
+  font-family: 'PJ Display', var(--font-ui);
+  font-weight: 900;
+  font-size: clamp(24px, 2.8vw, 32px);
+  letter-spacing: -0.01em;
+  margin: 0 0 12px;
+}
+.landing .tail-sub {
+  font-size: 14.5px;
+  color: var(--color-paper-ink-2);
+  margin: 0 0 28px;
+}
+/* 尾卡按钮行:登录 / 进入工作台。 */
+.landing .tail-btns {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+/* 对外联系轨:成员轨(登录)之下的第二条 CTA。中文标签不套 mono(会回退苹方),
+   号码/邮箱/微信号是拉丁字符,走 mono 与全站标签栈一致。 */
+.landing .tail-contact {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--color-paper-line);
+}
+.landing .tail-contact-title {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  color: var(--color-paper-ink-2);
+}
+.landing .tail-contact-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 28px;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--color-paper-ink);
+}
+.landing .tail-contact-row a {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+.landing .tail-contact-row a:hover {
+  border-bottom-color: var(--color-paper-ink);
+}
+.landing .tail-contact-label {
+  font-family: var(--font-ui);
+  font-size: 12px;
+  color: var(--color-paper-ink-2);
+  margin-right: 7px;
+}
+
+.landing .footer {
+  padding: 24px;
+  border-top: 1px solid var(--color-border-weak);
+}
+.landing .footer-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+.landing .footer-eng {
+  font-family: var(--font-mono);
+}
+
+/* ── 动效 ───────────────────────────────────────────── */
+/* 入场/滚动动效由 **WAAPI** 负责($lib/landing/motion.ts 的 el.animate),所以这里
+   **没有**任何「隐藏态」的 CSS 规则 —— 这是刻意的:元素默认就是最终态(可见),
+   动效没跑起来时页面照常显示,不会白屏。
+   ⚠️ 这里曾经是「CSS 类门控」两条规则。实测**元素直接瞬现**(反转过渡按已进行
+   比例缩短时长,铁证见 landing/+page.svelte 文件头注释)。**已删除,别再加回来。** */
+
+/* 系统开了「减少动态效果」时兜一层底。JS 那边已经直接 return 不加载动效了,
+   这里再压一次时长 —— 万一将来有人绕过 JS 加了动效,也不会真的动。
+   同时也负责冻结各区块 CSS keyframes 自循环的 LOOP 演示(0.01ms/1 次回基态)。 */
+@media (prefers-reduced-motion: reduce) {
+  .landing *,
+  .landing *::before,
+  .landing *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 1160px) {
+  /* 齿孔带让位:内容快顶到视口两缘时,24px 的纸边是浪费 */
+  .landing::before,
+  .landing::after {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .landing .nav-links {
+    display: none;
+  }
+  .landing .card-meta {
+    letter-spacing: 0.1em;
+  }
+  /* 卡顶中间那段系列名在窄屏放不下三栏,让位给左右两个编号 */
+  .landing .card-meta-mid {
+    display: none;
+  }
+  .landing .cta {
+    padding: 56px 20px 72px;
+  }
+  .landing .tail-card {
+    padding: 26px 24px 32px;
+  }
+  /* 图注的 SRC 归因窄屏让位,保住 PRINT 编号和说明 */
+  .landing .figure-src {
+    display: none;
+  }
+}

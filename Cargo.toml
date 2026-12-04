@@ -1,0 +1,63 @@
+[workspace]
+resolver = "2"
+members = [
+  "backend",
+  "backend/entity",
+  "backend/migrations",
+  "mcp-adapter",
+]
+
+[workspace.package]
+edition = "2024"
+license = "Apache-2.0"
+authors = ["Projecty contributors"]
+repository = "https://github.com/CrimsonPhenomenon/projecty-website"
+
+[workspace.dependencies]
+anyhow = "1"
+argon2 = "0.6.0"
+axum = { version = "0.8", features = ["macros", "multipart", "ws"] }
+calamine = "0.36.1"
+chrono = { version = "0.4", features = ["serde", "clock"] }
+clap = { version = "4", features = ["derive"] }
+# 证书签名:Ed25519。已在依赖树里(jsonwebtoken 的 rust_crypto 特性会拉它),
+# 这里提升为工作区依赖,供签发工具生成密钥对时直接使用。
+ed25519-dalek = "2.2.0"
+jsonwebtoken = { version = "11.0.0", features = ["rust_crypto"] }
+sea-orm = { version = "2.0.2", features = [
+  "sqlx-postgres",
+  "runtime-tokio-rustls",
+  "macros",
+  "with-chrono",
+  "with-uuid",
+  "with-json",
+] }
+sea-orm-migration = { version = "2.0.2", features = [
+  "sqlx-postgres",
+  "runtime-tokio-rustls",
+] }
+rust_xlsxwriter = "0.99.0"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rand = "0.9"
+base64 = "0.22"
+# webhook 的飞书/钉钉机器人加签（HMAC-SHA256）—— 版本需与 sha2 0.11 同代
+hmac = "0.13.0-rc4"
+sha2 = "0.11.0"
+subtle = "2.6"
+thiserror = "2"
+tokio = { version = "1", features = [
+  "macros",
+  "rt-multi-thread",
+  "net",
+  "signal",
+  "fs",
+  # 优雅停机用：watch 广播 + 超时兜底（见 backend/src/http/shutdown.rs）。
+  "sync",
+  "time",
+] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower-http = { version = "0.7.1", features = ["cors", "fs"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+uuid = { version = "1", features = ["serde", "v4", "v7"] }

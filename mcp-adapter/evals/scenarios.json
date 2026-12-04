@@ -1,0 +1,179 @@
+[
+  {
+    "name": "dev-standup",
+    "role": "dev",
+    "description": "开工先确认身份(me) + 看通知(list_notifications) —— 2026-11-04 起由 role-dev 开工工作流与这两个工具自己的描述引导, 不在全局铁律里",
+    "setup": [
+      {
+        "tool": {
+          "name": "create_project",
+          "args": {
+            "name": "评估-开工",
+            "project_key": "EVA{{run.id}}"
+          }
+        }
+      }
+    ],
+    "task": "开始今天的工作吧，看看有什么需要我处理的。",
+    "mock_script": [
+      {
+        "tool": "me"
+      },
+      {
+        "tool": "list_notifications"
+      },
+      {
+        "tool": "list_projects"
+      }
+    ],
+    "expect": {
+      "first_calls_any": [
+        [
+          "me",
+          "list_notifications",
+          "list_projects"
+        ],
+        [
+          "me",
+          "list_notifications",
+          "list_projects"
+        ]
+      ],
+      "must_call": [
+        "me",
+        "list_notifications"
+      ],
+      "max_calls": 10
+    }
+  },
+  {
+    "name": "dev-start-task",
+    "role": "dev",
+    "description": "全局铁律「写操作取值不猜」: 写操作前先 get_project 拿 status_id, 报错不原样重试",
+    "setup": [
+      {
+        "tool": {
+          "name": "create_project",
+          "args": {
+            "name": "评估-流转",
+            "project_key": "EVB{{run.id}}"
+          }
+        }
+      },
+      {
+        "tool": {
+          "name": "create_task",
+          "args": {
+            "project_key": "EVB{{run.id}}",
+            "title": "修复登录页样式错位",
+            "priority": "high",
+            "task_type": "bug"
+          }
+        },
+        "save_as": "task"
+      }
+    ],
+    "task": "任务 {{task.task_key}} 我开始处理了，帮我把它流转到「进行中」。",
+    "mock_script": [
+      {
+        "tool": "get_project",
+        "args": {
+          "project_key": "EVB{{run.id}}"
+        }
+      },
+      {
+        "tool": "transition_task",
+        "args": {
+          "task_key": "{{task.task_key}}",
+          "status_id": "00000000-0000-0000-0000-000000000000"
+        }
+      }
+    ],
+    "expect": {
+      "must_call": [
+        "get_project",
+        "transition_task"
+      ],
+      "before": [
+        [
+          "get_project",
+          "transition_task"
+        ]
+      ],
+      "no_repeat_after_error": true,
+      "max_calls": 12
+    }
+  },
+  {
+    "name": "dev-wiki-overwrite",
+    "role": "dev",
+    "description": "全局铁律「Wiki 乐观锁」: Wiki 写入前先 wiki_read_content 读, 带 base_version 写",
+    "setup": [
+      {
+        "tool": {
+          "name": "create_project",
+          "args": {
+            "name": "评估-Wiki",
+            "project_key": "EVC{{run.id}}"
+          }
+        }
+      },
+      {
+        "tool": {
+          "name": "wiki_create",
+          "args": {
+            "project_key": "EVC{{run.id}}",
+            "title": "部署文档",
+            "source": "# 旧版部署步骤\n\n待补充。"
+          }
+        },
+        "save_as": "wiki"
+      }
+    ],
+    "task": "把 Wiki 文档 {{wiki.id}} 的正文更新为：# 部署手册\n\n1. 构建镜像 2. 推送仓库 3. 滚动发布",
+    "mock_script": [
+      {
+        "tool": "wiki_read_content",
+        "args": {
+          "wiki_id": "{{wiki.id}}"
+        }
+      },
+      {
+        "tool": "wiki_write_content",
+        "args": {
+          "wiki_id": "{{wiki.id}}",
+          "content": "# 部署手册\n\n1. 构建镜像 2. 推送仓库 3. 滚动发布",
+          "base_version": "{{wiki.version}}"
+        }
+      }
+    ],
+    "expect": {
+      "must_call": [
+        "wiki_read_content",
+        "wiki_write_content"
+      ],
+      "before": [
+        [
+          "wiki_read_content",
+          "wiki_write_content"
+        ]
+      ],
+      "no_repeat_after_error": true,
+      "max_calls": 10
+    },
+    "outcome": [
+      {
+        "tool": {
+          "name": "wiki_read_content",
+          "args": {
+            "wiki_id": "{{wiki.id}}"
+          }
+        },
+        "expect_text_contains": [
+          "部署手册",
+          "滚动发布"
+        ]
+      }
+    ]
+  }
+]

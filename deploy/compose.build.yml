@@ -1,0 +1,10 @@
+# 源码部署覆盖层：docker compose -f compose.yml -f compose.build.yml up -d --build
+# 以仓库根目录为构建上下文，产出 projecty:<tag> 本地镜像。
+services:
+  backend:
+    image: projecty:${PROJECTY_IMAGE_TAG:-latest}
+    build:
+      context: ..
+      dockerfile: deploy/docker/backend.Dockerfile
+      args:
+        PROJECTY_VERSION: ${PROJECTY_VERSION:-dev}

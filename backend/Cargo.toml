@@ -1,0 +1,56 @@
+[package]
+name = "projecty-api"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+
+[features]
+# Demo 模式:启用后中间件会拦截紧急切断等敏感路由。
+# 默认关闭 —— 用户交付二进制完全不包含 demo 相关代码。
+# Demo 环境构建: cargo build --release --features demo
+demo = []
+
+[dependencies]
+projecty-entity = { path = "entity" }
+projecty-migration = { path = "migrations" }
+anyhow.workspace = true
+# API Key 明文回显用 AES-256-GCM（密钥由 JWT_SECRET 派生）—— 见 api_keys_service.rs
+aes-gcm = "0.10"
+argon2.workspace = true
+axum.workspace = true
+base64.workspace = true
+calamine.workspace = true
+chrono.workspace = true
+clap.workspace = true
+dashmap = "6"
+# 更新清单验签（Ed25519）。与证书签发工具共用同一份工作区依赖。
+ed25519-dalek.workspace = true
+hmac.workspace = true
+jsonwebtoken.workspace = true
+lettre = { version = "0.11", default-features = false, features = ["smtp-transport", "builder", "tokio1-native-tls"] }
+pulldown-cmark = "0.13"
+rand.workspace = true
+# rustls-tls：webhook worker 需要向飞书/企微/钉钉等外部 HTTPS 地址推送；
+# 之前只开 json（无 TLS 后端），https 请求直接报 "invalid URL, scheme is not http"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+rust_decimal = { version = "1", features = ["macros", "serde-with-str"] }
+rust_xlsxwriter.workspace = true
+sea-orm.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+yrs = { version = "0.27", features = ["sync"] }
+
+[dev-dependencies]
+# 中间件回归测试用 Router::oneshot (agent_audit_capture 大 body 透传)
+tower = { version = "0.5", features = ["util"] }

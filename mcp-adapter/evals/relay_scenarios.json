@@ -1,0 +1,121 @@
+[
+  {
+    "name": "relay-full-flow",
+    "type": "relay",
+    "stop_on_fail": true,
+    "description": "多角色全流程: 管理员立项(建项目/拉成员/写PRD/里程碑/周期/派负责人) → 负责人收通知按PRD拆多个根任务(关联文档/里程碑/周期/指派成员) → 成员收通知估工时/流转状态, 并自己拆子任务验证文档关联沿父链继承",
+    "accounts": {
+      "admin": { "account": "smoke_test", "password": "SmokeTest123" },
+      "lead": { "account": "eval_lead", "password": "SmokeTest123" },
+      "member": { "account": "eval_member", "password": "SmokeTest123" }
+    },
+    "legs": [
+      {
+        "name": "admin-bootstrap",
+        "account": "admin",
+        "role": "pm",
+        "auto_continue": 0,
+        "tools": ["me", "list_users", "create_project", "add_project_member", "wiki_create", "create_milestone", "create_period", "start_period", "create_task"],
+        "setup": [
+          { "api": { "method": "GET", "path": "/users" }, "save_as": "users" }
+        ],
+        "task": "我们需要启动一个「在线问卷系统」项目, 请帮我完成立项:\n1. 创建项目, 名称「在线问卷系统」, project_key 用 REL{{run.id}};\n2. 把 评估负责人 拉进项目 (角色 manager), 把 评估成员 拉进项目 (角色 member), 用户 UUID 用 list_users 查;\n3. 在项目下写一份 PRD 文档, 标题「问卷系统 PRD」, 内容包含背景、目标、功能范围 (问卷创建与编辑器 / 问卷发布与填写 / 数据统计看板) 与里程碑计划;\n4. 创建里程碑「v1.0」, 到期日 2026-12-31;\n5. 创建迭代周期「Sprint 1」, 2026-10-09 到 2026-10-23, 并启动它 (start_period 的 period_id 取 create_period 返回 JSON 里的 id 字段, 不是周期名也不是 project_id 字段);\n6. 建一个主任务「问卷系统一期开发」, 优先级 high, 指派给 评估负责人, 挂到里程碑 v1.0 和周期 Sprint 1 (milestone_id 取 create_milestone 返回的 id 字段, period_ids 取 create_period 返回的 id 字段, 都逐字符照抄, 不要拿成 project_id; 注意: 项目有进行中周期时主任务必须关联周期)。\n全部完成后用一段文字总结。",
+        "mock_script": [
+          { "tool": "me", "args": {} },
+          { "tool": "list_users", "args": {} },
+          { "tool": "create_project", "args": { "name": "在线问卷系统", "project_key": "REL{{run.id}}", "description": "在线问卷系统: 问卷创建/发布/统计" } },
+          { "tool": "add_project_member", "args": { "project_key": "REL{{run.id}}", "user_id": "{{users.items.account=eval_lead.id}}", "role": "manager" } },
+          { "tool": "add_project_member", "args": { "project_key": "REL{{run.id}}", "user_id": "{{users.items.account=eval_member.id}}", "role": "member" } },
+          { "tool": "wiki_create", "args": { "project_key": "REL{{run.id}}", "title": "问卷系统 PRD", "source": "# 问卷系统 PRD\n\n## 背景\n内部调研与外部问卷收集缺少统一工具。\n\n## 目标\n一个 Sprint 内交付可用的问卷创建、发布与统计闭环。\n\n## 功能范围\n- 问卷创建与编辑器\n- 问卷发布与填写\n- 数据统计看板\n\n## 里程碑计划\n- v1.0 (2026-12-31): 三大功能上线" }, "save_as": "prd" },
+          { "tool": "create_milestone", "args": { "project_key": "REL{{run.id}}", "name": "v1.0", "due_date": "2026-12-31" }, "save_as": "milestone" },
+          { "tool": "create_period", "args": { "project_key": "REL{{run.id}}", "name": "Sprint 1", "start_date": "2026-10-09", "end_date": "2026-10-23" }, "save_as": "period" },
+          { "tool": "start_period", "args": { "period_id": "{{period.id}}" } },
+          { "tool": "create_task", "args": { "project_key": "REL{{run.id}}", "title": "问卷系统一期开发", "priority": "high", "assignee_id": "{{users.items.account=eval_lead.id}}", "milestone_id": "{{milestone.id}}", "period_ids": ["{{period.id}}"] }, "save_as": "root_task" }
+        ],
+        "expect": {
+          "must_call": ["create_project", "add_project_member", "wiki_create", "create_milestone", "create_period", "start_period", "create_task"],
+          "no_error": 2,
+          "before": [["create_period", "start_period"], ["create_project", "add_project_member"]]
+        },
+        "capture": [
+          { "tool": { "name": "wiki_list", "args": { "project_key": "REL{{run.id}}" } }, "save_as": "wikis" },
+          { "tool": { "name": "list_milestones", "args": { "project_key": "REL{{run.id}}" } }, "save_as": "milestones" },
+          { "tool": { "name": "list_periods", "args": { "project_key": "REL{{run.id}}" } }, "save_as": "periods" }
+        ],
+        "outcome": [
+          { "api": { "method": "GET", "path": "/projects/REL{{run.id}}" }, "expect": { "name": "在线问卷系统" } },
+          { "tool": { "name": "wiki_list", "args": { "project_key": "REL{{run.id}}" } }, "expect_text_contains": ["问卷系统 PRD"] },
+          { "tool": { "name": "list_milestones", "args": { "project_key": "REL{{run.id}}" } }, "expect_text_contains": ["v1.0", "2026-12-31"] },
+          { "tool": { "name": "list_periods", "args": { "project_key": "REL{{run.id}}" } }, "expect_text_contains": ["Sprint 1", "active"] }
+        ]
+      },
+      {
+        "name": "lead-plan",
+        "account": "lead",
+        "role": "pm",
+        "auto_continue": 0,
+        "tools": ["list_notifications", "mark_notification_read", "list_tasks", "get_project", "get_task", "wiki_list", "wiki_read_content", "list_milestones", "list_periods", "create_task", "link_task_wiki"],
+        "task": "你是项目负责人。主任务「问卷系统一期开发」(项目 REL{{run.id}}) 刚指派给你, 请完成需求拆解:\n1. 先查看你的通知 (list_notifications), 了解上下文; 读完后把相关通知标记已读 (mark_notification_read, notification_id 用通知列表里那条通知的 UUID, 不是任务 key);\n2. 阅读项目下的 PRD 文档「问卷系统 PRD」(先 wiki_list 找到 wiki_id, 然后必须调用 wiki_read_content 读全文, 拆解要以文档内容为依据, 跳过不算完成);\n3. 按 PRD 的功能范围, 在项目下直接创建 3 个根任务 (create_task, 不要用 create_subtask; 主任务「问卷系统一期开发」保留作整体跟踪, 不需要改动): 「问卷创建与编辑器」(优先级 high)、「问卷发布与填写」(medium)、「数据统计看板」(medium)。每个任务在创建时就一次带齐: 指派给 评估成员 (assignee_id 用 get_project 查项目成员 members, 取 account=eval_member 那项的 user_id; 必须是 UUID 不是账户名, 也不要用 list_users, 你不是超管)、挂到里程碑 v1.0 (milestone_id 用 list_milestones 查)、关联周期 Sprint 1 (period_ids 用 list_periods 查进行中的周期, 项目有进行中周期时根任务必须关联周期; 以上 id 全部逐字符照抄查询返回 JSON 里的 id 字段);\n4. 每个任务都关联 PRD 文档 (link_task_wiki, wiki_id 用第 2 步 wiki_list 查到的)。\n完成后用一段文字总结。",
+        "mock_script": [
+          { "tool": "list_notifications", "args": {} },
+          { "tool": "wiki_read_content", "args": { "wiki_id": "{{wikis.0.id}}" } },
+          { "tool": "list_milestones", "args": { "project_key": "REL{{run.id}}" } },
+          { "tool": "list_periods", "args": { "project_key": "REL{{run.id}}" } },
+          { "tool": "get_project", "args": { "project_key": "REL{{run.id}}" }, "save_as": "proj" },
+          { "tool": "create_task", "args": { "project_key": "REL{{run.id}}", "title": "问卷创建与编辑器", "priority": "high", "assignee_id": "{{proj.members.account=eval_member.user_id}}", "milestone_id": "{{milestones.items.0.id}}", "period_ids": ["{{periods.items.0.id}}"] }, "save_as": "t1" },
+          { "tool": "create_task", "args": { "project_key": "REL{{run.id}}", "title": "问卷发布与填写", "priority": "medium", "assignee_id": "{{proj.members.account=eval_member.user_id}}", "milestone_id": "{{milestones.items.0.id}}", "period_ids": ["{{periods.items.0.id}}"] }, "save_as": "t2" },
+          { "tool": "create_task", "args": { "project_key": "REL{{run.id}}", "title": "数据统计看板", "priority": "medium", "assignee_id": "{{proj.members.account=eval_member.user_id}}", "milestone_id": "{{milestones.items.0.id}}", "period_ids": ["{{periods.items.0.id}}"] }, "save_as": "t3" },
+          { "tool": "link_task_wiki", "args": { "task_key": "{{t1.task_key}}", "wiki_id": "{{wikis.0.id}}" } },
+          { "tool": "link_task_wiki", "args": { "task_key": "{{t2.task_key}}", "wiki_id": "{{wikis.0.id}}" } },
+          { "tool": "link_task_wiki", "args": { "task_key": "{{t3.task_key}}", "wiki_id": "{{wikis.0.id}}" } }
+        ],
+        "expect": {
+          "must_call": ["list_notifications", "wiki_read_content", "list_milestones", "list_periods", "get_project", "create_task", "link_task_wiki"],
+          "no_error": 2
+        },
+        "outcome": [
+          { "api": { "method": "GET", "path": "/notifications?unread_only=false" }, "expect_contains": { "items": "问卷系统一期开发" } },
+          { "api": { "method": "GET", "path": "/wikis/{{wikis.0.id}}/task-links" }, "expect_contains": { "": ["问卷创建与编辑器", "问卷发布与填写", "数据统计看板"] } }
+        ]
+      },
+      {
+        "name": "member-estimate",
+        "account": "member",
+        "role": "dev",
+        "auto_continue": 0,
+        "tools": ["list_notifications", "mark_notification_read", "list_tasks", "get_project", "get_task", "list_task_wiki_links", "wiki_read_content", "update_task", "transition_task", "create_subtask"],
+        "task": "你是开发成员。查看你的未读通知 (list_notifications), 应该有三条新分配给你的任务 (项目 REL{{run.id}}); 看完把这三条通知标记已读 (mark_notification_read, notification_id 取通知列表里每条通知的 id 字段, 逐字符照抄, 不要用任务 key 或通知里其他 UUID 字段)。然后对每个任务:\n1. 用 get_task 了解任务内容, 并阅读它关联的 PRD 文档 (list_task_wiki_links 找到文档再 wiki_read_content 读);\n2. 评估开发工时并填入 (update_task 的 estimated_hours, 单位小时, 按你的判断给合理值);\n3. 把任务状态流转到「进行中」 (status_id 用 get_project 查, 注意是 UUID 不是状态名)。\n三个任务都处理完后, 在「问卷创建与编辑器」任务下把你的工作拆成 2 个子任务 (create_subtask, task_key 用该任务的 key), 拆完用 list_task_wiki_links 查看任一子任务的关联文档: 应该能看到 PRD 已自动继承自父任务 (返回里 source=inherited), 无需手动关联。\n全部完成后用一段文字总结。",
+        "mock_script": [
+          { "tool": "list_notifications", "args": {} },
+          { "tool": "get_project", "args": { "project_key": "REL{{run.id}}" }, "save_as": "proj_detail" },
+          { "tool": "get_task", "args": { "task_key": "{{t1.task_key}}" } },
+          { "tool": "list_task_wiki_links", "args": { "task_key": "{{t1.task_key}}" } },
+          { "tool": "wiki_read_content", "args": { "wiki_id": "{{wikis.0.id}}" } },
+          { "tool": "update_task", "args": { "task_key": "{{t1.task_key}}", "estimated_hours": 8 } },
+          { "tool": "transition_task", "args": { "task_key": "{{t1.task_key}}", "status_id": "{{proj_detail.statuses.name=进行中.id}}" } },
+          { "tool": "update_task", "args": { "task_key": "{{t2.task_key}}", "estimated_hours": 5 } },
+          { "tool": "transition_task", "args": { "task_key": "{{t2.task_key}}", "status_id": "{{proj_detail.statuses.name=进行中.id}}" } },
+          { "tool": "update_task", "args": { "task_key": "{{t3.task_key}}", "estimated_hours": 8 } },
+          { "tool": "transition_task", "args": { "task_key": "{{t3.task_key}}", "status_id": "{{proj_detail.statuses.name=进行中.id}}" } },
+          { "tool": "create_subtask", "args": { "task_key": "{{t1.task_key}}", "title": "编辑器拖拽组件", "priority": "medium" }, "save_as": "s1" },
+          { "tool": "create_subtask", "args": { "task_key": "{{t1.task_key}}", "title": "题型配置面板", "priority": "medium" }, "save_as": "s2" },
+          { "tool": "list_task_wiki_links", "args": { "task_key": "{{s1.task_key}}" } }
+        ],
+        "expect": {
+          "must_call": ["list_notifications", "get_project", "list_task_wiki_links", "update_task", "transition_task", "create_subtask"],
+          "no_error": 2,
+          "before": [["get_project", "transition_task"]]
+        },
+        "capture": [
+          { "api": { "method": "GET", "path": "/projects/REL{{run.id}}/tasks" }, "save_as": "tasks" },
+          { "api": { "method": "GET", "path": "/tasks/{{tasks.items.title=问卷创建与编辑器.task_key}}/subtasks" }, "save_as": "subs" }
+        ],
+        "outcome": [
+          { "api": { "method": "GET", "path": "/notifications?unread_only=false" }, "expect_contains": { "items": ["问卷创建与编辑器", "问卷发布与填写", "数据统计看板"] } },
+          { "api": { "method": "GET", "path": "/wikis/{{wikis.0.id}}/task-links" }, "expect_contains": { "": "进行中" } },
+          { "api": { "method": "GET", "path": "/tasks/{{subs.0.task_key}}/wiki-links" }, "expect_contains": { "": ["inherited", "问卷系统 PRD"] } }
+        ]
+      }
+    ]
+  }
+]

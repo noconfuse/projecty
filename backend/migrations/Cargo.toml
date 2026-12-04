@@ -1,0 +1,13 @@
+[package]
+name = "projecty-migration"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+async-trait = "0.1"
+sea-orm-migration.workspace = true
+tokio.workspace = true

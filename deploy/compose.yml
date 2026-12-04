@@ -1,0 +1,56 @@
+name: projecty
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required}
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+    restart: unless-stopped
+    networks:
+      - projecty-net
+    volumes:
+      - projecty-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # 单镜像 = 后端 API + 前端静态产物（axum 直接托管 SPA），无独立前端容器。
+  backend:
+    image: ${PROJECTY_BACKEND_IMAGE:-ghcr.io/crimsonphenomenon/projecty:latest}
+    restart: unless-stopped
+    # 必须大于 backend 的 GRACE（15s，见 http/shutdown.rs）：SIGTERM → 排空在途请求 → 退出；
+    # 超时才由 Docker 发 SIGKILL。默认 10s 会在排空完成前就把进程砍掉。
+    stop_grace_period: 20s
+    ports:
+      - "${PROJECTY_BACKEND_PORT:-28080}:8080"
+    networks:
+      - projecty-net
+    volumes:
+      - projecty-uploads:/var/lib/projecty/uploads
+    environment:
+      PROJECTY_BIND_HOST: 0.0.0.0
+      PROJECTY_BIND_PORT: 8080
+      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      JWT_ISSUER: ${JWT_ISSUER:-projecty}
+      ACCESS_TOKEN_TTL_SECONDS: ${ACCESS_TOKEN_TTL_SECONDS:-1800}
+      REFRESH_TOKEN_TTL_SECONDS: ${REFRESH_TOKEN_TTL_SECONDS:-1209600}
+      # 附件回收演习模式：1 = 只写日志、不删文件（默认，安全值）。
+      PROJECTY_GC_DRY_RUN: ${PROJECTY_GC_DRY_RUN:-1}
+      # 登录页「演示账号」面板（可选；执行 install.sh --with-demo 时自动写入）
+      PROJECTY_DEMO_PASSWORD: ${PROJECTY_DEMO_PASSWORD:-}
+      PROJECTY_DEMO_ACCOUNTS: ${PROJECTY_DEMO_ACCOUNTS:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  projecty-postgres:
+  projecty-uploads:
+
+networks:
+  projecty-net:
