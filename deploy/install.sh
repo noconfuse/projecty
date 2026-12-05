@@ -2,19 +2,34 @@
 # 朴捷（Projecty）一键部署脚本。
 #
 # 用法：
-#   ./install.sh                      # 源码部署：本地构建镜像并启动
-#   ./install.sh --source             # 同上
-#   ./install.sh --image               # 镜像部署：拉取 GHCR 镜像并启动
-#   ./install.sh --image --tag v1.0.0  # 指定镜像 tag
-#   ./install.sh --image --port 8080   # 指定宿主机端口（默认 28080）
-#   ./install.sh --source --with-demo  # 额外灌入演示数据（默认不灌）
-#   ./install.sh --with-demo           # 已有环境补灌演示数据
+#   ./install.sh                       # 源码部署：本地构建镜像并启动（需完整仓库）
+#   ./install.sh --image                # 镜像部署：拉取 GHCR 镜像并启动
+#   ./install.sh --image --tag v1.0.0   # 指定镜像 tag
+#   ./install.sh --image --port 8080    # 指定宿主机端口（默认 28080）
+#   ./install.sh --image --with-demo    # 额外灌入演示数据（默认不灌）
+#   ./install.sh --with-demo            # 已有环境补灌演示数据
 #
-# 所有配置写入同目录 .env；已存在则复用，不覆盖（--port 会更新其中的端口）。
+# 免克隆执行（镜像部署，文件下载到 ./projecty-deploy）：
+#   curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/install.sh \
+#     | bash -s -- --image --with-demo
+#
+# 所有配置写入部署目录下的 .env；已存在则复用，不覆盖（--port 会更新其中的端口）。
 set -euo pipefail
 
-SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
-cd "$(dirname "$SELF")"
+usage() {
+  if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/install.sh" ]; then
+    sed -n '2,16p' "$SCRIPT_DIR/install.sh" | sed 's/^# \{0,1\}//'
+  else
+    echo "用法：install.sh [--source|--image] [--tag TAG] [--port PORT] [--with-demo]"
+  fi
+}
+
+SCRIPT_SRC="${BASH_SOURCE[0]:-}"
+if [ -n "$SCRIPT_SRC" ] && [ -f "$SCRIPT_SRC" ]; then
+  SCRIPT_DIR="$(cd "$(dirname "$SCRIPT_SRC")" && pwd)"
+else
+  SCRIPT_DIR=""
+fi
 
 step()  { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 info()  { printf '    %s\n' "$*"; }
@@ -34,7 +49,7 @@ while [ $# -gt 0 ]; do
     --port) PORT_ARG="${2:?--port 需要一个值}"; shift ;;
     --with-demo) WITH_DEMO=1 ;;
     -h|--help)
-      sed -n '2,13p' "$SELF" | sed 's/^# \{0,1\}//'
+      usage
       exit 0 ;;
     *) die "未知参数：$1（用 --help 查看用法）" ;;
   esac
@@ -48,6 +63,39 @@ if [ -n "$PORT_ARG" ]; then
   if [ "$PORT_ARG" -lt 1 ] || [ "$PORT_ARG" -gt 65535 ]; then
     die "--port 需要 1-65535 之间的数字"
   fi
+fi
+
+# ── 定位部署目录 ────────────────────────────────────────────────────
+# 仓库内直接跑：用脚本所在目录（含 compose.yml）。
+# 通过 curl | bash 免克隆执行：把部署所需文件下载到一个固定目录后继续。
+if [ -n "$SCRIPT_DIR" ] && [ -f "$SCRIPT_DIR/compose.yml" ]; then
+  cd "$SCRIPT_DIR"
+else
+  [ "$MODE" = "image" ] || die "源码部署需要完整仓库：先 git clone，再执行 ./deploy/install.sh --source"
+
+  DEPLOY_DIR="${PROJECTY_DEPLOY_DIR:-$PWD/projecty-deploy}"
+  REPO="${PROJECTY_REPO:-noconfuse/projecty}"
+  REF="${PROJECTY_REF:-main}"
+  RAW="https://raw.githubusercontent.com/${REPO}/${REF}/deploy"
+
+  fetch() {
+    if command -v curl >/dev/null 2>&1; then
+      curl -fsSL "$1" -o "$2"
+    elif command -v wget >/dev/null 2>&1; then
+      wget -qO "$2" "$1"
+    else
+      die "需要 curl 或 wget 来下载部署文件"
+    fi
+  }
+
+  step "准备部署文件（${REPO}@${REF}）"
+  mkdir -p "$DEPLOY_DIR/seed"
+  cd "$DEPLOY_DIR"
+  for f in compose.yml seed.sh .env.example seed/seed_demo.py; do
+    fetch "$RAW/$f" "$f" || die "下载失败：$RAW/$f（检查网络，或用 PROJECTY_REPO / PROJECTY_REF 指定其他来源）"
+    info "已获取 $f"
+  done
+  info "部署目录：$DEPLOY_DIR"
 fi
 
 # ── 0. 前置检查 ────────────────────────────────────────────────────
@@ -151,10 +199,35 @@ fi
 
 # ── 2. 端口占用预检 ────────────────────────────────────────────────
 step "检查端口 $PORT"
-if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${PORT}\$"; then
-  die "端口 $PORT 已被占用。改 .env 里的 PROJECTY_BACKEND_PORT 后重跑。"
+
+port_in_use() {
+  command -v ss >/dev/null 2>&1 || return 1
+  ss -ltn 2>/dev/null | awk '{print $4}' | grep -qE "[:.]${PORT}\$"
+}
+
+# 端口被本项目上一次部署的容器占着不算冲突 —— `up -d` 会重建容器。
+# 先按 compose 项目查，再按端口反查镜像（兼容旧部署用了别的项目名）。
+own_stack_uses_port() {
+  local ids id
+  ids="$("${COMPOSE[@]}" -f compose.yml ps -q 2>/dev/null || true)"
+  for id in $ids; do
+    docker port "$id" 2>/dev/null | grep -qE "[:.]${PORT}\$" && return 0
+  done
+  docker ps --filter "publish=${PORT}" \
+    --format '{{.Image}} {{.Label "com.docker.compose.project"}}' 2>/dev/null \
+    | grep -qiE 'projecty' && return 0
+  return 1
+}
+
+if port_in_use; then
+  if own_stack_uses_port; then
+    info "端口 $PORT 由本项目容器占用，将重建容器"
+  else
+    die "端口 $PORT 已被其他程序占用。用 --port 指定其他端口，或改 .env 里的 PROJECTY_BACKEND_PORT 后重跑。"
+  fi
+else
+  info "端口 $PORT 可用"
 fi
-info "端口 $PORT 可用"
 
 # ── 3. 启动 ────────────────────────────────────────────────────────
 if [ "$MODE" = "source" ]; then

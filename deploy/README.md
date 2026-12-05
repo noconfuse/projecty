@@ -2,6 +2,21 @@
 
 需要 Docker Engine 与 Docker Compose v2 插件。
 
+## 一键部署（不需要克隆仓库）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/install.sh \
+  | bash -s -- --image --with-demo
+```
+
+脚本会把 `compose.yml`、`seed.sh`、`seed/` 等部署文件下载到当前目录的 `projecty-deploy/`（可用 `PROJECTY_DEPLOY_DIR` 指定其他位置），然后照常安装。重复执行就是重新部署/升级，已有的 `.env` 不会被覆盖，端口被本项目的旧容器占用时会自动重建而不是报错。
+
+| 变量 | 说明 |
+| --- | --- |
+| `PROJECTY_REPO` / `PROJECTY_REF` | 改从其他仓库或分支拉取部署文件，默认 `noconfuse/projecty` / `main` |
+
+免克隆模式只支持 `--image`；源码部署需要完整仓库。已有部署改从本目录管理时，把原来的 `.env` 复制进来，否则新生成的数据库密码和旧数据卷对不上。
+
 ## 两种方式
 
 ```bash
@@ -18,7 +33,7 @@
 
 安装脚本会：
 
-1. 生成 `deploy/.env`（随机数据库密码、JWT_SECRET、管理员密码，权限 600）
+1. 生成 `.env`（随机数据库密码、JWT_SECRET、管理员密码，权限 600）
 2. 启动 PostgreSQL 与后端（单镜像，前端静态资源由后端托管）
 3. 等待 `/healthz` 就绪，幂等创建管理员
 4. 打印访问地址与管理账号

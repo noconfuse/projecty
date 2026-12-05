@@ -60,6 +60,15 @@ cd frontend && npm install && npm run dev
 
 ## 部署
 
+### 一键部署（无需克隆）
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/install.sh \
+  | bash -s -- --image
+```
+
+部署文件下载到当前目录的 `projecty-deploy/`，再执行安装；加 `--with-demo` 灌入演示数据，`--port 8080` 改端口。重复执行即升级，`.env` 不会被覆盖。
+
 ### Docker Compose（推荐）
 
 需要 Docker 与 Compose 插件：
