@@ -2,7 +2,7 @@
 
 需要 Docker Engine 与 Docker Compose v2 插件。
 
-## 一键部署（不需要克隆仓库）
+## 一键部署
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/install.sh \
@@ -39,8 +39,6 @@ curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/inst
 4. 打印访问地址与管理账号
 
 已有 `.env` 时脚本直接复用，不覆盖配置（`--port` 除外：会更新其中的 `PROJECTY_BACKEND_PORT`）。
-
-不用 Compose 的裸容器部署（`docker run`）见仓库根目录 [README](../README.md#裸镜像部署不用-compose)。
 
 ## 演示数据
 

@@ -41,7 +41,7 @@
 | `backend/` | Rust / Axum API，业务模块在 `src/modules/`，含 `entity/`、`migrations/` |
 | `frontend/` | SvelteKit 网站前端 |
 | `mcp-adapter/` | 独立开源的 MCP 适配器（`projecty-mcp` 二进制） |
-| `deploy/` | 源码 / 镜像部署（Docker Compose）、裸容器部署说明与演示种子数据 |
+| `deploy/` | 源码 / 镜像部署（Docker Compose）与演示种子数据 |
 | `docs/` | 产品与设计文档 |
 | `agentd/` | 安装 / 卸载脚本 |
 
@@ -60,7 +60,7 @@ cd frontend && npm install && npm run dev
 
 ## 部署
 
-### 一键部署（无需克隆）
+### 一键部署
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/install.sh \
@@ -86,40 +86,6 @@ curl -fsSL https://raw.githubusercontent.com/noconfuse/projecty/main/deploy/inst
 
 默认**不灌**演示数据；需要时加 `--with-demo`（演示口令安装时随机生成并打印）。
 配置写入 `deploy/.env`，容器定义见 `deploy/compose.yml`，详细说明见 [deploy/README.md](deploy/README.md)。
-
-### 裸镜像部署（不用 Compose）
-
-适合已有 PostgreSQL、或要把容器接进现有编排（Kubernetes / Nomad 等）的场景。镜像内已含前端静态产物，容器对外只暴露 `8080`。
-
-```bash
-docker network create projecty-net
-
-# 1) PostgreSQL（已有可跳过，改用你自己的连接串）
-docker run -d --name projecty-postgres --network projecty-net \
-  -e POSTGRES_DB=projecty \
-  -e POSTGRES_USER=projecty \
-  -e POSTGRES_PASSWORD='替换成强密码' \
-  -v projecty-pgdata:/var/lib/postgresql/data \
-  postgres:16-alpine
-
-# 2) 朴捷（首次启动自动执行数据库迁移）
-docker run -d --name projecty --network projecty-net \
-  -p 8080:8080 \
-  -e DATABASE_URL='postgres://projecty:替换成强密码@projecty-postgres:5432/projecty' \
-  -e JWT_SECRET="$(openssl rand -hex 32)" \
-  -e JWT_ISSUER=projecty \
-  -e PROJECTY_BIND_HOST=0.0.0.0 \
-  -e PROJECTY_BIND_PORT=8080 \
-  -v projecty-uploads:/var/lib/projecty/uploads \
-  ghcr.io/noconfuse/projecty:latest
-
-# 3) 创建管理员 + 健康检查
-docker exec projecty projecty-api admin create --account admin --password '替换成登录密码'
-curl -fsS http://127.0.0.1:8080/healthz
-```
-
-必填环境变量只有 `DATABASE_URL` 和 `JWT_SECRET`（缺失会启动失败）。常用可选变量：`JWT_ISSUER`、`ACCESS_TOKEN_TTL_SECONDS`、`REFRESH_TOKEN_TTL_SECONDS`、`PROJECTY_GC_DRY_RUN`。
-附件落在容器内 `/var/lib/projecty/uploads`，**务必挂卷**，否则容器重建会丢附件。
 
 `./build.sh` 仅用于手动构建本地镜像（后端 + 前端静态产物），日常部署不需要它。
 
