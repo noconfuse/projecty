@@ -1,6 +1,6 @@
 # 朴捷网站端（Projecty Website）
 
-朴捷（Projecty）是**单公司内部使用的项目管理工作台**。本仓库是其**开源社区版**，包含 Web 工作台、后端 API 与 MCP 适配器。
+朴捷（Projecty）是项目管理工作台，本仓库包含 Web 工作台、后端 API 与 MCP 适配器。
 
 技术栈：Rust + Axum + SeaORM + PostgreSQL 后端，SvelteKit 前端，Docker Compose 一键部署。
 

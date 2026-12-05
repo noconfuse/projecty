@@ -149,13 +149,13 @@
     已经说清);CARD 04 实景顺延为 CARD 03,nav 与 /docs、/assistant 的「部署」锚点
     一并撤掉,hero facts 与实景注释里的试用包链接改为直链。
   · ⚠️ 页内锚点:#deploy 当年随整节删除。2026-11-16 恢复 CARD 03,2026-11-17 改成和
-    CARD 01/02 一致的**章节**(去掉重复的纸卡壳):标题现为「自己部署 · 社区版永久免费」,入口挪到首屏
+    CARD 01/02 一致的**章节**(去掉重复的纸卡壳):标题现为「自己部署 · 永久免费」,入口挪到首屏
     「获取部署」按钮点它跳本锚点。两种获取方式并列 —— 阿里云 ACR 公开镜像(docker pull,固定地址,
     已实测匿名可拉 latest / v2026.11.16)、    本站离线包(七牛云公网直链写死为默认,VITE_IMAGE_DOWNLOAD_URL 可覆盖换 CDN)。
     两条都写死 ⇒ HAS_DEPLOY 恒为真,整卡恒显示(2026-11-17 用户要官网开箱显示两条)。
     旧的「下载试用包」链路(VITE_TRIAL_DOWNLOAD_URL + /api/v1/public/trial/download + 计数
     + /assistant 按钮)2026-11-17 全链路删除 —— 试用包计数是当前网站不需要的运营数据,
-    对外下载只有上面两种正式获取方式。2026-11-21 D5 取消 30 天试用：无证书即社区版，永久可用。
+    对外下载只有上面两种正式获取方式。2026-11-21 D5 取消 30 天试用：无证书，永久可用。
   · 2026-11-20 同日再改：部署入口先挂公众号二维码软门槛；随后用户要求把直链、
     ACR pull 命令一并去掉 —— CARD 03 现在只留二维码，获取方式全部由公众号承接。
     VITE_IMAGE_DOWNLOAD_URL 的注入链(build.sh / Dockerfile)保留，页面不使用。
@@ -770,13 +770,13 @@
 
   <div class="perf" aria-hidden="true"></div>
 
-  <!-- 屏 03 · CARD 03：社区版部署，永久免费。2026-11-20 用户定案：
+  <!-- 屏 03 · CARD 03：自己部署，永久免费。2026-11-20 用户定案：
        只留公众号二维码，部署的直链与 ACR pull 命令都不在页面上，获取方式由公众号承接。 -->
   <section id="deploy" class="deploy">
     <div class="wrap">
       <div class="section-head" data-reveal>
         <p class="section-no">CARD 03</p>
-        <h2>自己部署 · 社区版永久免费</h2>
+        <h2>自己部署 · 永久免费</h2>
         <p class="section-sub">关注公众号后获取</p>
       </div>
       <div class="deploy-gate" data-reveal>
