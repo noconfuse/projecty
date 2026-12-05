@@ -24,14 +24,13 @@
 
 3. **阶段门 = 规则 + 交接单** —— "什么情况下不允许流转"用规则引擎声明，"凭什么允许流转"用交接单举证。流程管控诉求先进规则引擎，不在代码里写死特殊分支。
 
-4. **文档模板全局共享，沉淀骨架不沉淀数据** —— 模板是全公司共享的起手式，行业模板包沉淀的是结构骨架（四列、阶段链、评审门槛、角色矩阵），不是示例数据。
+4. **文档模板全局共享，沉淀骨架不沉淀数据** —— 模板是全公司共享的起手式，行业模板包沉淀的是结构骨架（四列、阶段链、评审门槛、角色矩阵）。
 
 ## 为什么用朴捷
 
-- **数据自控**：单公司内部部署，不做多租户 SaaS，你的数据不出你的服务器
+- **数据自控**：私有部署，不做多租户 SaaS，你的数据不出你的服务器
 - **永久免费**：Apache-2.0，无授权证书、无功能 gate、无用户数限制
 - **AI 原生**：MCP 适配器让 AI 客户端成为项目的一等公民，不是事后贴的 API
-- **规模适配**：按 10–50 人团队、百万级任务设计，不过度工程也不玩具
 
 ## 本仓库包含什么
 
@@ -40,9 +39,9 @@
 | `backend/` | Rust / Axum API，业务模块在 `src/modules/`，含 `entity/`、`migrations/` |
 | `frontend/` | SvelteKit 网站前端 |
 | `mcp-adapter/` | 独立开源的 MCP 适配器（`projecty-mcp` 二进制） |
-| `deploy/` | 源码 / 镜像部署（Docker Compose）与演示种子数据 |
+| `deploy/` | 源码 / 镜像部署（Docker Compose）、裸容器部署说明与演示种子数据 |
 | `docs/` | 产品与设计文档 |
-| `agentd/` | **仅**四个安装/卸载脚本，被后端 API 以 `include_str!` 内嵌后下发给客户端；不是助手源码 |
+| `agentd/` | 安装 / 卸载脚本 |
 
 不包含桌面助手源码与发布流程，网站端只分发 MCP 插件。
 
@@ -59,7 +58,9 @@ cd frontend && npm install && npm run dev
 
 ## 部署
 
-需要 Docker 与 Compose 插件，两种方式：
+### Docker Compose（推荐）
+
+需要 Docker 与 Compose 插件：
 
 ```bash
 # 源码部署：本地构建镜像并启动
@@ -67,10 +68,47 @@ cd frontend && npm install && npm run dev
 
 # 镜像部署：拉取 GHCR 镜像并启动
 ./deploy/install.sh --image
+
+# 指定宿主机端口（默认 28080）
+./deploy/install.sh --image --port 8080
 ```
 
 默认**不灌**演示数据；需要时加 `--with-demo`（演示口令安装时随机生成并打印）。
 配置写入 `deploy/.env`，容器定义见 `deploy/compose.yml`，详细说明见 [deploy/README.md](deploy/README.md)。
+
+### 裸镜像部署（不用 Compose）
+
+适合已有 PostgreSQL、或要把容器接进现有编排（Kubernetes / Nomad 等）的场景。镜像内已含前端静态产物，容器对外只暴露 `8080`。
+
+```bash
+docker network create projecty-net
+
+# 1) PostgreSQL（已有可跳过，改用你自己的连接串）
+docker run -d --name projecty-postgres --network projecty-net \
+  -e POSTGRES_DB=projecty \
+  -e POSTGRES_USER=projecty \
+  -e POSTGRES_PASSWORD='替换成强密码' \
+  -v projecty-pgdata:/var/lib/postgresql/data \
+  postgres:16-alpine
+
+# 2) 朴捷（首次启动自动执行数据库迁移）
+docker run -d --name projecty --network projecty-net \
+  -p 8080:8080 \
+  -e DATABASE_URL='postgres://projecty:替换成强密码@projecty-postgres:5432/projecty' \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -e JWT_ISSUER=projecty \
+  -e PROJECTY_BIND_HOST=0.0.0.0 \
+  -e PROJECTY_BIND_PORT=8080 \
+  -v projecty-uploads:/var/lib/projecty/uploads \
+  ghcr.io/noconfuse/projecty:latest
+
+# 3) 创建管理员 + 健康检查
+docker exec projecty projecty-api admin create --account admin --password '替换成登录密码'
+curl -fsS http://127.0.0.1:8080/healthz
+```
+
+必填环境变量只有 `DATABASE_URL` 和 `JWT_SECRET`（缺失会启动失败）。常用可选变量：`JWT_ISSUER`、`ACCESS_TOKEN_TTL_SECONDS`、`REFRESH_TOKEN_TTL_SECONDS`、`PROJECTY_GC_DRY_RUN`。
+附件落在容器内 `/var/lib/projecty/uploads`，**务必挂卷**，否则容器重建会丢附件。
 
 `./build.sh` 仅用于手动构建本地镜像（后端 + 前端静态产物），日常部署不需要它。
 

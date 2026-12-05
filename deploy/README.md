@@ -11,6 +11,9 @@
 # 镜像部署：拉取 GHCR 镜像（默认 ghcr.io/noconfuse/projecty:latest）
 ./install.sh --image
 ./install.sh --image --tag v1.0.0
+
+# 指定宿主机端口（默认 28080）
+./install.sh --image --port 8080
 ```
 
 安装脚本会：
@@ -20,7 +23,9 @@
 3. 等待 `/healthz` 就绪，幂等创建管理员
 4. 打印访问地址与管理账号
 
-已有 `.env` 时脚本直接复用，不覆盖配置。
+已有 `.env` 时脚本直接复用，不覆盖配置（`--port` 除外：会更新其中的 `PROJECTY_BACKEND_PORT`）。
+
+不用 Compose 的裸容器部署（`docker run`）见仓库根目录 [README](../README.md#裸镜像部署不用-compose)。
 
 ## 演示数据
 
@@ -40,9 +45,10 @@
 
 | 变量 | 说明 |
 | --- | --- |
-| `PROJECTY_BACKEND_PORT` | 宿主机端口，默认 28080 |
+| `PROJECTY_BACKEND_PORT` | 宿主机端口，默认 28080（也可用 `--port` 指定） |
 | `POSTGRES_PASSWORD` / `JWT_SECRET` | 安装时随机生成 |
 | `PROJECTY_BACKEND_IMAGE` | 镜像部署使用的镜像地址 |
+| `ACCESS_TOKEN_TTL_SECONDS` / `REFRESH_TOKEN_TTL_SECONDS` | 令牌有效期，默认 1800 / 1209600 秒 |
 | `PROJECTY_GC_DRY_RUN` | 附件回收演习模式，默认 1（只记录不删除） |
 
 ## 运维

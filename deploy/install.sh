@@ -4,12 +4,13 @@
 # 用法：
 #   ./install.sh                      # 源码部署：本地构建镜像并启动
 #   ./install.sh --source             # 同上
-#   ./install.sh --image              # 镜像部署：拉取 GHCR 镜像并启动
-#   ./install.sh --image --tag v1.0.0 # 指定镜像 tag
-#   ./install.sh --source --with-demo # 额外灌入演示数据（默认不灌）
-#   ./install.sh --with-demo          # 已有环境补灌演示数据
+#   ./install.sh --image               # 镜像部署：拉取 GHCR 镜像并启动
+#   ./install.sh --image --tag v1.0.0  # 指定镜像 tag
+#   ./install.sh --image --port 8080   # 指定宿主机端口（默认 28080）
+#   ./install.sh --source --with-demo  # 额外灌入演示数据（默认不灌）
+#   ./install.sh --with-demo           # 已有环境补灌演示数据
 #
-# 所有配置写入同目录 .env；已存在则复用，不覆盖。
+# 所有配置写入同目录 .env；已存在则复用，不覆盖（--port 会更新其中的端口）。
 set -euo pipefail
 
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -22,6 +23,7 @@ die()   { printf '\n\033[31m✗ %s\033[0m\n' "$*" >&2; exit 1; }
 
 MODE="source"
 TAG="latest"
+PORT_ARG=""
 WITH_DEMO=0
 
 while [ $# -gt 0 ]; do
@@ -29,14 +31,24 @@ while [ $# -gt 0 ]; do
     --source) MODE="source" ;;
     --image) MODE="image" ;;
     --tag) TAG="${2:?--tag 需要一个值}"; shift ;;
+    --port) PORT_ARG="${2:?--port 需要一个值}"; shift ;;
     --with-demo) WITH_DEMO=1 ;;
     -h|--help)
-      sed -n '2,12p' "$SELF" | sed 's/^# \{0,1\}//'
+      sed -n '2,13p' "$SELF" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     *) die "未知参数：$1（用 --help 查看用法）" ;;
   esac
   shift
 done
+
+if [ -n "$PORT_ARG" ]; then
+  case "$PORT_ARG" in
+    *[!0-9]*) die "--port 需要 1-65535 之间的数字" ;;
+  esac
+  if [ "$PORT_ARG" -lt 1 ] || [ "$PORT_ARG" -gt 65535 ]; then
+    die "--port 需要 1-65535 之间的数字"
+  fi
+fi
 
 # ── 0. 前置检查 ────────────────────────────────────────────────────
 step "检查运行环境"
@@ -84,6 +96,15 @@ step "准备配置"
 if [ -f .env ]; then
   info ".env 已存在，直接使用（改端口或密码请编辑后重跑）"
   PORT="$(env_value PROJECTY_BACKEND_PORT)"; PORT="${PORT:-$PORT_DEFAULT}"
+  if [ -n "$PORT_ARG" ] && [ "$PORT_ARG" != "$PORT" ]; then
+    if grep -q '^PROJECTY_BACKEND_PORT=' .env; then
+      sed "s/^PROJECTY_BACKEND_PORT=.*/PROJECTY_BACKEND_PORT=${PORT_ARG}/" .env > .env.tmp && mv .env.tmp .env
+    else
+      printf 'PROJECTY_BACKEND_PORT=%s\n' "$PORT_ARG" >> .env
+    fi
+    PORT="$PORT_ARG"
+    info "已把端口更新为 $PORT"
+  fi
   ADMIN_ACCOUNT="$(env_value ADMIN_ACCOUNT)"; ADMIN_ACCOUNT="${ADMIN_ACCOUNT:-admin}"
   ADMIN_PASSWORD="$(env_value ADMIN_PASSWORD)"
   if [ "$WITH_DEMO" -eq 1 ]; then
@@ -94,7 +115,7 @@ if [ -f .env ]; then
     info "已写入演示账号配置"
   fi
 else
-  PORT="$PORT_DEFAULT"
+  PORT="${PORT_ARG:-$PORT_DEFAULT}"
   ADMIN_ACCOUNT="admin"
   ADMIN_PASSWORD="$(rand_password)"
   DEMO_LINES=""
