@@ -296,6 +296,11 @@
   demo 开箱即用后账号自动生成,正式部署环境不配则整段连导航一起消失。
   这条链路 5850e92 删过一次,当时是「内容太多」;现在用户明确要回来。
 
+  2026-11-21 删除 CARD 03「自己部署 · 永久免费」整节(公众号二维码软门槛):
+  用户定案不在落地页承接部署获取,部署咨询由尾卡联系方式承接。同步移除首屏
+  指向 #deploy 的「获取部署」按钮(避免死锚点)、deploy 专属样式与未引用的
+  二维码静态图;实景体验顺延为 CARD 03。
+
 -->
 <!-- display-text: 异常不用等人发现 / 谁改的、什么时候、改了什么 / 进度和工时，一眼看出偏没偏 / 阶段是任务，不是看板列 / 迭代、阶段、里程碑，各管各的 / 门槛用规则声明，凭交接单通过 / 模板给骨架，不给剧本 -->
 
@@ -307,10 +312,7 @@
   import { initPaperMotion } from '$lib/landing/motion';
   import '$lib/landing/paper.css';
 
-  // 2026-11-20 定案：CARD 03 只留公众号二维码，部署的直链与 ACR pull 命令都不在页面上。
-  // 获取方式由公众号后台承接；VITE_IMAGE_DOWNLOAD_URL 注入链保留但页面不读取。
-
-  // 实景体验(CARD 04):5 个 seed 场景的直达卡。账号与 deploy/seed/seed_demo.py
+  // 实景体验(CARD 03):5 个 seed 场景的直达卡。账号与 deploy/seed/seed_demo.py
   // 生成的 PROJECTY_DEMO_ACCOUNTS 一一对应,key 与 seed_demo.py 的 PROJECT_KEY 一致。
   // 显隐由后端 demo 账号接口决定:正式部署环境没配那两个变量 ⇒ 接口 enabled=false ⇒
   // 整段连导航入口一起消失,不会留下点了没反应的死锚点。
@@ -573,7 +575,6 @@
               {:else}
                 <a href="/login" class="btn btn-primary btn-lg">登录</a>
               {/if}
-              <a href="#deploy" class="btn btn-ghost btn-lg">获取部署</a>
             </div>
           </div>
 
@@ -770,25 +771,7 @@
 
   <div class="perf" aria-hidden="true"></div>
 
-  <!-- 屏 03 · CARD 03：自己部署，永久免费。2026-11-20 用户定案：
-       只留公众号二维码，部署的直链与 ACR pull 命令都不在页面上，获取方式由公众号承接。 -->
-  <section id="deploy" class="deploy">
-    <div class="wrap">
-      <div class="section-head" data-reveal>
-        <p class="section-no">CARD 03</p>
-        <h2>自己部署 · 永久免费</h2>
-        <p class="section-sub">关注公众号后获取</p>
-      </div>
-      <div class="deploy-gate" data-reveal>
-        <div class="gate-qr">
-          <img src="/screenshots/wechat-official-qr.jpg" alt="公众号二维码" width="176" height="176" />
-        </div>
-        <p class="gate-label">公众号</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- 屏 04 · CARD 04：实景体验。5 个 seed 场景的直达卡,和 CARD 01-03 同一套
+  <!-- 屏 03 · CARD 03：实景体验。5 个 seed 场景的直达卡,和 CARD 01/02 同一套
        章节语言;显隐由 demoAccounts() 决定(正式部署环境整段不出现)。 -->
   {#if visibleScenarios.length > 0}
     <section id="live" class="live">
@@ -796,7 +779,7 @@
         <!-- 不挂 data-reveal:本段由 demoAccounts() 异步决定显隐,晚于
              initPaperMotion 的挂载期扫描,挂了也不进渐显编排(且容易误读成会永久隐藏)。 -->
         <div class="section-head">
-          <p class="section-no">CARD 04</p>
+          <p class="section-no">CARD 03</p>
           <h2>真实数据，亲手试试</h2>
           <p class="section-sub">五个行业场景，点一张卡直接进入。</p>
         </div>
@@ -1585,43 +1568,7 @@
   .g-out i:nth-child(2) { animation-delay: 2.1s; }
   .g-out i:nth-child(3) { animation-delay: 2.6s; }
 
-  /* ── 屏 03 · CARD 03：自己部署。和 CARD 01/02 同一套章节语言，不再单独做纸卡。 ── */
-  .deploy {
-    padding: 24px 0 88px;
-  }
-  .deploy .section-head {
-    margin-bottom: 30px;
-  }
-  .deploy-gate {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding: 22px 26px;
-    background: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: 4px;
-  }
-  .gate-qr {
-    width: 176px;
-    height: 176px;
-    padding: 8px;
-    background: #fff;
-    border-radius: 4px;
-  }
-  .gate-qr img {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
-  .gate-label {
-    margin: 0;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    letter-spacing: 0.12em;
-    color: var(--color-primary-strong);
-  }
-
-  /* ── 屏 04 · CARD 04：实景体验。和 CARD 01-03 同一套章节语言；
+  /* ── 屏 03 · CARD 03：实景体验。和 CARD 01/02 同一套章节语言；
        场景卡沿用档案卡材质(surface + 1px border,无投影),hover 走站内通用语言。 ── */
   .live {
     padding: 8px 0 88px;
@@ -1877,9 +1824,6 @@
     }
     .cta .tail-card {
       padding: 22px 22px 28px;
-    }
-    .deploy-gate {
-      padding: 22px;
     }
     .tail-run {
       font-size: 44px;

@@ -4,6 +4,8 @@
 
 技术栈：Rust + Axum + SeaORM + PostgreSQL 后端，SvelteKit 前端，Docker Compose 一键部署。
 
+在线体验：https://pj.deerblock.cn/landing
+
 ## 核心功能
 
 - **组织与权限**：部门父子层级、用户多部门归属、项目多负责人、跨部门成员授权
