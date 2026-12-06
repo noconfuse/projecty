@@ -11,7 +11,7 @@ members = [
 edition = "2024"
 license = "Apache-2.0"
 authors = ["Projecty contributors"]
-repository = "https://github.com/CrimsonPhenomenon/projecty-website"
+repository = "https://github.com/noconfuse/projecty"
 
 [workspace.dependencies]
 anyhow = "1"
