@@ -113,8 +113,8 @@
   · 约定区:每卡「主张段 + 脚注」两层压成一句,关键细节并入演算图内的图注
     (d1-legend / d2-d3-d4-note)—— 832 → ~360 字,信息不丢,只是跟着图走。
   · 部署区:规格清单(deploySpecs,~200 字)换成内网拓扑图 + 一句商业条款;
-    朴捷助手画在边界外,顺势把人带到独立页。
-  · 朴捷助手独立成 /assistant 页(导航第一项),本页只留入口带。
+    Projecty Agent 画在边界外,顺势把人带到独立页。
+  · Projecty Agent 独立成 /assistant 页(导航第一项),本页只留入口带。
   · ⚠️ 字体子集:PJ Display 按三页(landing / docs / assistant)展示文案重切,
     管线见 scripts/build-display-font.py —— 改 h1/h2/h3 后要重跑。
 
@@ -223,7 +223,7 @@
   2026-11-09 第十一版(按用户五点反馈改第十版,世界观与签名动作全部保留)。
   · 口径:hero-facts「兼容 Claude / Cursor」不成立 —— 代码里不是「适配某两个客户端」,
     而是 **标准 MCP 接入**(docs/17、19、manual/06:任何支持 MCP 的客户端配适配器),
-    外加 **朴捷助手**(在 MCP 之上自动拉起 Agent)。改为
+    外加 **Projecty Agent**(在 MCP 之上自动拉起 Agent)。改为
     「内网部署 · 标准 MCP 接入 · 人机同一份审计」;meta description 同步改成同一口径,
     不再写「Claude、Cursor 这类 Agent 就能…」。
   · 首屏:删掉右侧 detail-task-card 局部特写(只截一张任务卡确实奇怪)。
@@ -529,6 +529,7 @@
         {#if visibleScenarios.length > 0}
           <a href="#live">实景体验</a>
         {/if}
+        <a href="/assistant">桌面助手</a>
         <a href="/manual" target="_blank" rel="noopener noreferrer">使用手册</a>
       </nav>
       <div class="nav-cta">
