@@ -309,6 +309,7 @@
   import { session } from '$lib/features/auth/session.svelte';
   import { demoAccounts } from '$lib/api/auth';
   import BrandMark from '$lib/components/BrandMark.svelte';
+  import Icon from '$lib/components/icons/Icon.svelte';
   import { initPaperMotion } from '$lib/landing/motion';
   import '$lib/landing/paper.css';
 
@@ -529,10 +530,13 @@
         {#if visibleScenarios.length > 0}
           <a href="#live">实景体验</a>
         {/if}
-        <a href="/assistant">桌面助手</a>
         <a href="/manual" target="_blank" rel="noopener noreferrer">使用手册</a>
       </nav>
       <div class="nav-cta">
+        <a href="/assistant" class="btn btn-ghost nav-assistant">
+          <Icon name="bot" size={14} />
+          <span>桌面助手</span>
+        </a>
         {#if session.accessToken}
           <a href="/dashboard" class="btn btn-primary">进入工作台</a>
         {:else}

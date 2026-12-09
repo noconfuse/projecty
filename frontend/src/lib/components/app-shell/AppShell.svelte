@@ -72,6 +72,9 @@
         { href: '/settings/profile', label: '个人设置', icon: 'settings' },
         // API Key 始终显示 —— demo 模式也要让用户能走 MCP 集成流程
         { href: '/settings/api-keys', label: 'API Key', icon: 'key' },
+        // Agent 接入引导：跳 API Key 页并带 ?guide=1，进页自动弹开接入指南弹窗。
+        // 放 API Key 旁边 —— 接入 Agent 第一步就是建 Key，两件事是一条线。
+        { href: '/settings/api-keys?guide=1', label: 'Agent 接入', icon: 'bot' },
         { href: '/settings/webhooks', label: 'Webhook', icon: 'bell' },
         // 系统管理(紧急切断)demo 模式下隐藏 —— 后端 demo_guard 也同时拦截了
         ...(!demoMode ? [{ href: '/settings/system', label: '系统管理', icon: 'settings' }] : []),
@@ -81,8 +84,13 @@
 
   // 总览有两条路径:自己(/dashboard),以及 `/` —— `/` 会立刻重定向到 /dashboard,
   // 在那一瞬间把「总览」保持高亮,避免侧栏闪一下「什么都没选中」。
-  const isActive = (href: string) =>
-    href === '/dashboard' ? page.url.pathname === '/dashboard' || page.url.pathname === '/' : page.url.pathname.startsWith(href);
+  const isActive = (href: string) => {
+    // 只比 pathname：「Agent 接入」那条 href 带 ?guide=1，去掉查询串才匹配得上 /settings/api-keys。
+    const path = href.split('?')[0];
+    return path === '/dashboard'
+      ? page.url.pathname === '/dashboard' || page.url.pathname === '/'
+      : page.url.pathname.startsWith(path);
+  };
 
   async function signOut() {
     if (loggingOut) return;

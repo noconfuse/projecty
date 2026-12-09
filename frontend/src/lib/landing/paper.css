@@ -255,6 +255,19 @@
   padding: 12px 24px;
   font-size: 15px;
 }
+/* 导航栏右侧「桌面助手」入口：描边幽灵按钮 + bot 图标，hover 转琥珀，
+   跟实心「登录」主按钮形成主次，又比左侧纯文字链更像一个可点的动作。 */
+.landing .nav-assistant {
+  gap: 6px;
+  color: var(--color-text-secondary);
+  border-color: var(--color-border);
+}
+.landing .nav-assistant:hover {
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  background: transparent;
+}
+.landing .nav-assistant :global(svg) { flex: none; }
 
 /* ── 打孔卡(首屏卡 + 尾卡共用)───────────────────────── */
 /* 奶油卡面 + 左上切角 —— 切角是打孔卡的时代特征(用来辨认一叠卡的方向)。

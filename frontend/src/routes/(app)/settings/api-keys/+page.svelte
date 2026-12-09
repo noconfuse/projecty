@@ -15,7 +15,13 @@
   let loading = $state(true);
 
   import AgentGuideModal from './AgentGuideModal.svelte';
+  import { page } from '$app/state';
   let guideOpen = $state(false);
+  // 侧栏「Agent 接入」入口跳 /settings/api-keys?guide=1 —— 进页自动弹开接入指南。
+  // 用 $effect 而非 onMount：已在本页时点侧栏同一路由不会重挂载，effect 仍会随 URL 变化重跑。
+  $effect(() => {
+    if (page.url.searchParams.get('guide') === '1') guideOpen = true;
+  });
 
   // 创建弹窗
   let createOpen = $state(false);
