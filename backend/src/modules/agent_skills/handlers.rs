@@ -207,6 +207,19 @@ pub async fn mcp_install_ps1(headers: HeaderMap) -> Result<impl IntoResponse, Ap
     render_install_ps1(&headers, "mcp")
 }
 
+/// 装完整套件 —— 桌面运行器 + Windows 的 WebView2Loader.dll + MCP 插件 + 预填配置 + 桌面入口。
+/// `/assistant` 产品页的下载入口给的就是这条：一行命令，地址由后端按本次请求的 Host 注入，
+/// 用户不用手填；Windows 缺的 DLL 也由脚本自己拉（见 install.sh L162-176）。
+/// 与 `mcp_install_script` 同一份脚本，差别只是模式占位符换成 `all`—— install.sh /
+/// install.ps1 头注释里写的 `/api/v1/agent-skills/projecty/install.*` 指的就是这两条。
+pub async fn install_script(headers: HeaderMap) -> Result<impl IntoResponse, AppError> {
+    render_install_script(&headers, "all")
+}
+
+pub async fn install_ps1(headers: HeaderMap) -> Result<impl IntoResponse, AppError> {
+    render_install_ps1(&headers, "all")
+}
+
 /// 卸载入口：平台各自一份脚本。不区分 all / mcp —— 卸载就是把「我们的东西」全清掉，
 /// 只装过插件的人跑它也就是多几步「文件不存在、跳过」，不需要再来一组模式占位符。
 pub async fn uninstall_script(headers: HeaderMap) -> Result<impl IntoResponse, AppError> {
@@ -275,6 +288,20 @@ mod tests {
         assert!(script.contains("http://10.0.0.5:28080"), "地址没按本次请求的 Host 生成");
         assert!(script.contains("mcp-adapter?platform="), "只装 MCP 插件");
         assert!(!script.contains("cdn.deerblock"), "不应再引用助手 CDN");
+    }
+
+    /// all 模式（`/assistant` 产品页那条）要装运行器，且 Windows 自动拉 WebView2Loader.dll；
+    /// 地址按本次请求的 Host 注入，占位符不能残留。这是把 all 模式公开成路由后的回归底线。
+    #[test]
+    fn all_mode_installs_runner_and_dll() {
+        let mut headers = HeaderMap::new();
+        headers.insert(header::HOST, HeaderValue::from_static("projecty.example"));
+        headers.insert("x-forwarded-proto", HeaderValue::from_static("https"));
+        let sh = render_install_script(&headers, "all").unwrap().2;
+        assert!(!sh.contains("__PROJECTY"), "占位符没被换干净：\n{}", &sh[..120]);
+        assert!(sh.contains("https://projecty.example"), "地址没按本次请求的 Host 生成");
+        assert!(sh.contains("projecty-$PLATFORM"), "all 模式要装桌面运行器");
+        assert!(sh.contains("WebView2Loader.dll"), "Windows 自动拉 DLL，不留给用户手找");
     }
 
     /// Windows 首次安装不能拿「单独建 Key / 选客户端 / 自动监听」吓新用户 —— 那三句

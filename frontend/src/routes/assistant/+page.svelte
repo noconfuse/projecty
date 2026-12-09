@@ -10,6 +10,7 @@
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
+  import { copyText } from '$lib/utils/clipboard';
   import workbench from '$lib/assistant-shots/assistant-01-workbench.png';
 
   let page: HTMLElement;
@@ -82,11 +83,42 @@
   const REPO = 'https://github.com/noconfuse/projecty-agent';
   const RELEASES = `${REPO}/releases/latest`;
 
+  // 下载主入口改成一行安装命令：脚本自动探测平台、装运行器 + 桌面入口 + MCP 插件，
+  // Windows 还会自己拉 WebView2Loader.dll —— 用户不用在十几个 asset 里挑，也不会缺 DLL
+  // 双击没反应。地址用当前站点 origin，后端按请求 Host 注入脚本，用户不用手填。
+  // prerender=true：构建期没有 window，origin / 平台探测放进 onMount，首帧先渲染占位
+  // （{#if origin}），避免 hydration 时文本对不上。
+  let origin = $state('');
+  let os = $state<'unix' | 'win'>('unix');
+  const isWin = $derived(os === 'win');
+  const installCmd = $derived(
+    isWin
+      ? `irm ${origin}/api/v1/agent-skills/projecty/install.ps1 | iex`
+      : `curl -fsSL ${origin}/api/v1/agent-skills/projecty/install.sh | sh`,
+  );
+  let copied = $state(false);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  onMount(() => {
+    origin = window.location.origin;
+    const hint =
+      (navigator as { userAgentData?: { platform?: string } }).userAgentData?.platform ??
+      navigator.platform ??
+      navigator.userAgent;
+    os = /win/i.test(hint) ? 'win' : 'unix';
+    return () => clearTimeout(copyTimer);
+  });
+  async function copyCmd() {
+    const ok = await copyText(installCmd);
+    copied = ok;
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => (copied = false), 1600);
+  }
+
   const steps = [
     {
       n: '01',
       title: '获取',
-      body: '从 GitHub Release 下载单文件直接运行；也可以克隆仓库，按 README 构建。',
+      body: '复制一行命令装好运行器（Windows 的 WebView2 依赖也会自动处理）；也可从 GitHub Release 手动挑文件，或克隆仓库按 README 构建。',
     },
     {
       n: '02',
@@ -152,15 +184,29 @@
           单文件安装，数据留在本机。
         </p>
 
-        <div class="downloads" data-enter>
-          <a class="dl dl-primary" href={RELEASES} target="_blank" rel="noopener noreferrer">
-            <span class="dl-os">下载</span>
-            <span class="dl-note">RELEASE</span>
-          </a>
-          <a class="dl" href="{REPO}#安装" target="_blank" rel="noopener noreferrer">
-            <span class="dl-os">安装说明</span>
-            <span class="dl-note">README</span>
-          </a>
+        <div class="install-card" id="download" data-enter>
+          <div class="install-head">
+            <span class="install-kicker">安装</span>
+            <div class="os-switch" role="group" aria-label="安装平台">
+              <button type="button" class:active={!isWin} onclick={() => (os = 'unix')}>macOS / Linux</button>
+              <button type="button" class:active={isWin} onclick={() => (os = 'win')}>Windows</button>
+            </div>
+          </div>
+          {#if origin}
+            <div class="cmd">
+              <pre><code>{installCmd}</code></pre>
+              <button type="button" class="copy" onclick={() => void copyCmd()} aria-label="复制安装命令">
+                {copied ? '已复制' : '复制'}
+              </button>
+            </div>
+          {:else}
+            <div class="cmd cmd-placeholder"><pre><code>加载安装命令…</code></pre></div>
+          {/if}
+          <p class="install-note">一行命令装好运行器、桌面入口和 MCP 插件；Windows 的 WebView2 依赖也会自动处理。</p>
+          <div class="install-links">
+            <a href={RELEASES} target="_blank" rel="noopener noreferrer">手动下载所有产物 →</a>
+            <a href="{REPO}#安装" target="_blank" rel="noopener noreferrer">安装说明</a>
+          </div>
         </div>
       </div>
 
@@ -280,9 +326,9 @@
     <div class="wrap cta-inner">
       <p class="cta-line">装好就能用，代码也是你的。</p>
       <div class="cta-actions">
-        <a class="dl dl-primary" href={RELEASES} target="_blank" rel="noopener noreferrer">
-          <span class="dl-os">下载</span>
-          <span class="dl-note">RELEASE</span>
+        <a class="dl dl-primary" href="#download">
+          <span class="dl-os">安装</span>
+          <span class="dl-note">命令</span>
         </a>
         <a class="ghost" href="/manual" target="_blank" rel="noopener noreferrer">阅读使用手册</a>
       </div>
@@ -413,11 +459,108 @@
     color: var(--color-text-secondary);
   }
 
-  .downloads {
+  /* 下载主入口：一行命令 + 平台切换 + 复制。不再直接甩 Release 页——
+     十几个 asset 难挑，Windows 还缺 DLL；Release 只留作「手动挑文件」备选。 */
+  .install-card {
+    margin-bottom: 16px;
+    padding: 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 4px;
+    background: var(--color-surface);
+  }
+  .install-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .install-kicker {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    letter-spacing: 0.16em;
+    color: var(--color-primary);
+  }
+  .os-switch {
+    display: inline-flex;
+    padding: 1px;
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+    background: var(--color-surface-sunken);
+  }
+  .os-switch button {
+    padding: 3px 10px;
+    border: none;
+    border-radius: 2px;
+    background: none;
+    font-size: 11px;
+    color: var(--color-text-muted);
+    cursor: pointer;
+  }
+  .os-switch button.active {
+    background: var(--color-primary);
+    color: var(--color-on-primary);
+    font-weight: 600;
+  }
+  .cmd {
+    position: relative;
+  }
+  .cmd pre {
+    margin: 0;
+    padding: 10px 12px;
+    padding-right: 60px;
+    background: var(--color-surface-sunken);
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+    overflow-x: auto;
+  }
+  .cmd code {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre;
+    color: var(--color-text);
+  }
+  .cmd-placeholder code {
+    color: var(--color-text-muted);
+  }
+  .cmd .copy {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--color-border);
+    border-radius: 3px;
+    background: var(--color-surface);
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .cmd .copy:hover {
+    color: var(--color-text);
+    border-color: var(--color-border-strong);
+  }
+  .install-note {
+    margin: 10px 0 0;
+    font-size: 12px;
+    color: var(--color-text-muted);
+  }
+  .install-links {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 16px;
+    gap: 18px;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .install-links a {
+    color: var(--color-text-secondary);
+    text-decoration: none;
+    border-bottom: 1px solid var(--color-border-strong);
+    padding-bottom: 1px;
+  }
+  .install-links a:hover {
+    color: var(--color-text);
+    border-color: var(--color-text-secondary);
   }
   .dl {
     display: inline-flex;
@@ -469,11 +612,6 @@
     border-color: var(--color-primary-strong);
   }
 
-  .hint {
-    margin: 0;
-    font-size: 12px;
-    color: var(--color-text-muted);
-  }
   .shot {
     margin: 0;
   }
