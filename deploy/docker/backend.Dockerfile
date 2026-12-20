@@ -35,25 +35,19 @@ RUN npm run build
 FROM rust:1.95-bookworm AS builder
 WORKDIR /src
 
-# 容器内直连 crates.io 易超时,改用 rsproxy 镜像源拉取依赖。
+# cargo 源可配置：本地（中国）默认 rsproxy 镜像加速；CI runner 在美国连不上
+# rsproxy，必须传 CARGO_REGISTRY=official 直连 crates.io，否则 cargo fetch
+# 重试 6 次全失败、镜像构建挂掉。与上面的 NPM_REGISTRY 是同一套做法。
 # ⚠️ rsproxy 偶发 504（2026-11-20 实测：一批 .crate 下载同时网关超时，cargo
 #    默认只重试 3 次就整个构建失败）。这里把重试次数/超时拉大，让瞬时抖动
 #    自己消化掉 —— 比让用户重跑一遍十分钟的构建划算。
-COPY <<'CARGOCONF' /usr/local/cargo/config.toml
-[source.crates-io]
-replace-with = "rsproxy-sparse"
-
-[source.rsproxy-sparse]
-registry = "sparse+https://rsproxy.cn/index/"
-
-[net]
-retry = 10
-git-fetch-with-cli = true
-
-[http]
-timeout = 120
-low-speed-limit = 1
-CARGOCONF
+ARG CARGO_REGISTRY=rsproxy
+RUN mkdir -p /usr/local/cargo && \
+    if [ "$CARGO_REGISTRY" = "official" ]; then \
+      printf '[net]\nretry = 10\ngit-fetch-with-cli = true\n\n[http]\ntimeout = 120\nlow-speed-limit = 1\n' > /usr/local/cargo/config.toml; \
+    else \
+      printf '[source.crates-io]\nreplace-with = "rsproxy-sparse"\n\n[source.rsproxy-sparse]\nregistry = "sparse+https://rsproxy.cn/index/"\n\n[net]\nretry = 10\ngit-fetch-with-cli = true\n\n[http]\ntimeout = 120\nlow-speed-limit = 1\n' > /usr/local/cargo/config.toml; \
+    fi
 
 # 先复制依赖描述，便于 Docker 利用依赖编译缓存。
 COPY Cargo.toml Cargo.lock ./

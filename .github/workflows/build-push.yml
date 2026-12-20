@@ -73,5 +73,6 @@ jobs:
           build-args: |
             PROJECTY_VERSION=${{ steps.ver.outputs.version }}
             NPM_REGISTRY=https://registry.npmjs.org/
+            CARGO_REGISTRY=official
           cache-from: type=gha
           cache-to: type=gha,mode=max
