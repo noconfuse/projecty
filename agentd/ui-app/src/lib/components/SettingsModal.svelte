@@ -1035,7 +1035,7 @@
             {#if draft}
               {@const eg = draft.egress}
               <div class="fld">
-                <span>白名单（域名或 CIDR）</span>
+                <span title="域名或 CIDR；留空即全部放行">白名单</span>
                 {#each (eg?.allow ?? []) as rule, i (i)}
                   <div class="eg-row">
                     <input bind:value={rule.host} placeholder="*.github.com" spellcheck="false" onblur={() => persistDraft()} />
@@ -1046,7 +1046,7 @@
                 <button class="mini" type="button" onclick={addEgressAllow}>+ 加一条</button>
               </div>
               <div class="fld">
-                <span>测试（只判定，不发请求）</span>
+                <span title="按当前生效的策略判定目标是否放行，不发出真实请求">测试</span>
                 <div class="eg-row">
                   <input bind:value={egTestTarget} placeholder="api.github.com:443" spellcheck="false" />
                   <button class="mini" type="button" onclick={() => void testEgress()}>测试</button>
@@ -1057,16 +1057,11 @@
                   </p>
                 {/if}
               </div>
-              <div class="fld">
-                <span>实测统计（来自本机真实事件，非估算）</span>
-                {#if egStats}
-                  <p class="hint">事件 {egStats.total} · 放行 {egStats.allow} · 拒绝 {egStats.deny} · 高危 {egStats.high_risk}</p>
-                  <p class="hint">敏感片段 {egStats.fingerprint_fragments} 条（读过的敏感值数量，不是拦截数）</p>
-                  <p class="hint">读方向 {egStats.by_direction.read ?? 0} · 出口 {egStats.by_direction.egress ?? 0} · 检测 {egStats.by_direction.inspect ?? 0}</p>
-                {:else}
-                  <p class="hint">统计未加载</p>
-                {/if}
-              </div>
+              {#if egStats}
+                <p class="hint eg-stats" title="本机真实出站事件的累计统计">
+                  {egStats.total} 次 · 放行 {egStats.allow} · 拒绝 {egStats.deny} · 高危 {egStats.high_risk}
+                </p>
+              {/if}
             {/if}
           </section>
         </section>
@@ -1238,6 +1233,7 @@
     white-space: nowrap;
   }
   .mini:hover { border-color: var(--color-primary); color: var(--color-text); }
+  .eg-stats { margin: 0 0 6px; opacity: 0.75; }
 
   /* 自定义搜索：「更多字段」折叠按钮 —— 一行淡字，别做成大按钮 */
   .web-more {
