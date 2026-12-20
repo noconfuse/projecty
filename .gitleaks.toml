@@ -10,13 +10,10 @@ paths = ['''agentd/agentd\.example\.toml''']
 regexes = ['''proj_替换成''']
 
 # API 示例文档里的 `proj_abc12345abcd` 与 `Bearer <jwt>` 都是占位符。
-# 两个路径都要留：老仓历史里是 `website仓 docs/10-...`，monorepo 搬过来后
-# 是 `docs/10-...`。gitleaks allowlist 要求路径 AND 正则同时命中才豁免，
-# 少写新路径会让全历史扫描误报 5 处、CI 的 Secret scan 直接失败。
+# 不写 paths 约束：gitleaks 的 allowlist 要求 path AND regex 同时命中，
+# 而文档迁移后路径变了（website仓 docs/10-* → docs/10-*），带 paths 的
+# 豁免会失效导致 CI Secret scan 误报失败。这两个串是明确的示例占位符，
+# 按 secret 值全局豁免即可，真实 key 不含这些字面串。
 [[allowlists]]
-description = "API 示例文档中的占位符"
-paths = [
-  '''docs/10-AI-Agent与OpenAPI设计\.md''',
-  '''website仓 docs/10-AI-Agent与OpenAPI设计\.md''',
-]
+description = "API 示例文档中的占位符（全局豁免）"
 regexes = ['''proj_abc12345abcd''', '''Bearer <jwt>''']
