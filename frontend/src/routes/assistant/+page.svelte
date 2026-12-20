@@ -155,7 +155,7 @@
   <title>Projecty Agent · 常驻桌面的 AI 团队成员</title>
   <meta
     name="description"
-    content="Projecty Agent 是开源的桌面 agent 运行时：接任意 OpenAI 兼容模型，连上项目，任务产出走评审、进交接单。Apache-2.0。"
+    content="Projecty Agent 是开源的桌面 agent 运行时：接任意 OpenAI 兼容模型，连上项目，任务产出走评审、进交接单。AGPL-3.0。"
   />
 </svelte:head>
 
@@ -337,7 +337,7 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>Projecty Agent · Apache-2.0</span>
+      <span>Projecty Agent · AGPL-3.0</span>
       <nav aria-label="相关链接">
         <a href={REPO} target="_blank" rel="noopener noreferrer">源码</a>
         <a href="/manual" target="_blank" rel="noopener noreferrer">手册</a>

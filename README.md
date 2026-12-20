@@ -38,8 +38,8 @@ cargo build -p projecty-agentd -p projecty-api \
   --features enterprise                              # 企业版：启用私有实现接缝
 ```
 
-公开仓的 `enterprise/` 只放接口与开关；真正的判定逻辑在企业版构建时由私有实现注入
-（`enterprise/src/impl/` 已被 `.gitignore` 排除，永不入库）。
+企业判定逻辑与社区版代码**同仓维护**，靠 `#[cfg(feature = "enterprise")]` 切换：
+社区版二进制物理上不含这些代码。没有独立的私有仓库，也没有运行时开关。
 
 ## 打包发布
 
@@ -81,7 +81,7 @@ curl -fsSL https://github.com/noconfuse/projecty-agent/releases/latest/download/
 
 ## 授权
 
-Apache-2.0，见 [LICENSE](LICENSE)。商标权保留，第三方组件见 [NOTICE](NOTICE)。
+双许可：**AGPL-3.0 或商业许可**，二选一，见 [LICENSE](LICENSE)。商标权保留，第三方组件见 [NOTICE](NOTICE)。
 
 ## 安全
 

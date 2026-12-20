@@ -21,7 +21,10 @@ Third-party components:
   Copyright (c) by Marijn Haverbeke and others.
   Licensed under the MIT License.
 
-"Projecty" and "Projecty Agent" are trademarks of the copyright holder. The Apache
-License, Version 2.0 does not grant permission to use these trademarks,
-except as required for reasonable and customary use in describing the
-origin of the work.
+Projecty is dual-licensed under the GNU Affero General Public License,
+version 3 (AGPL-3.0) OR a commercial license. See LICENSE for details.
+
+"Projecty" and "Projecty Agent" are trademarks of the copyright holder.
+Neither the AGPL nor the commercial license grants permission to use these
+trademarks, except as required for reasonable and customary use in
+describing the origin of the work.
