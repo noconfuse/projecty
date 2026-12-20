@@ -36,8 +36,7 @@ jobs:
           payload = token.split(".")[1]
           payload += "=" * (-len(payload) % 4)
           claims = json.loads(base64.urlsafe_b64decode(payload))
-          print("::error::token permissions: " + json.dumps(claims.get("permissions", {}), sort_keys=True))
-          print("::error::token repository: " + str(claims.get("repository")))
+          print("::error::token claims: " + json.dumps(claims, sort_keys=True))
           PY
           exit 1
         env:
