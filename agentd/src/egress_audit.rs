@@ -4,7 +4,7 @@
 //! 只落**元数据**（目标、决定、规则），不落请求 body —— 避免审计本身成为泄露源。
 //! 哈希链与网站端集中收集是 P2，本期只落本地。
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use serde::Serialize;
@@ -90,6 +90,10 @@ fn risk_of(rule: &str, allowed: bool) -> &'static str {
 
 /// 从代理侧记一条事件。
 pub fn record(target: &Target, method: &str, allowed: bool, rule: &str, source_hint: &str) {
+    record_at(&record_dir(), target, method, allowed, rule, source_hint);
+}
+
+fn record_at(dir: &Path, target: &Target, method: &str, allowed: bool, rule: &str, source_hint: &str) {
     let ctx = CONTEXT.lock().ok().and_then(|g| g.clone()).unwrap_or_default();
     let direction = if method == "GET" || method == "HEAD" { "read" } else { "egress" };
     let event = EgressEvent {
@@ -105,11 +109,15 @@ pub fn record(target: &Target, method: &str, allowed: bool, rule: &str, source_h
         rule: rule.to_owned(),
         skill: ctx.skill,
     };
-    append(&event);
+    append_at(dir, &event);
 }
 
 /// 工具层明文检测命中时记一条（没有网络目标，target 用描述串）。
 pub fn record_hit(source: &str, rule: &str, target_desc: &str) {
+    record_hit_at(&record_dir(), source, rule, target_desc);
+}
+
+fn record_hit_at(dir: &Path, source: &str, rule: &str, target_desc: &str) {
     let ctx = CONTEXT.lock().ok().and_then(|g| g.clone()).unwrap_or_default();
     let event = EgressEvent {
         at: chrono::Local::now().to_rfc3339(),
@@ -124,12 +132,17 @@ pub fn record_hit(source: &str, rule: &str, target_desc: &str) {
         rule: rule.to_owned(),
         skill: ctx.skill,
     };
-    append(&event);
+    append_at(dir, &event);
 }
 
-fn append(event: &EgressEvent) {
-    let dir = projecty_dir().join("egress");
-    if std::fs::create_dir_all(&dir).is_err() {
+/// 带目录参数的内部实现族：公共入口传 `projecty_dir()/egress`，
+/// 测试传独立临时目录，避免同进程并行测试共读同一份 jsonl 互相串味。
+fn record_dir() -> PathBuf {
+    projecty_dir().join("egress")
+}
+
+fn append_at(dir: &Path, event: &EgressEvent) {
+    if std::fs::create_dir_all(dir).is_err() {
         return;
     }
     let date = chrono::Local::now().format("%Y-%m-%d").to_string();
@@ -164,12 +177,15 @@ pub struct EgressStats {
 
 /// 从磁盘事件文件聚合统计（只读，不改文件）。
 pub fn stats() -> EgressStats {
+    stats_at(&record_dir())
+}
+
+fn stats_at(dir: &Path) -> EgressStats {
     let mut out = EgressStats {
         fingerprint_fragments: crate::sensitive::fingerprint::fragment_count(),
         ..Default::default()
     };
-    let dir = projecty_dir().join("egress");
-    let Ok(entries) = std::fs::read_dir(&dir) else { return out };
+    let Ok(entries) = std::fs::read_dir(dir) else { return out };
     for entry in entries.flatten() {
         let p = entry.path();
         if p.extension().and_then(|e| e.to_str()) != Some("jsonl") { continue; }
@@ -226,19 +242,27 @@ mod tests {
     fn stats_count_real_events_written_to_disk() {
         use crate::egress::Target;
 
-        // 写 3 条真实事件到测试目录（projecty_dir() 在 cfg(test) 下指向临时目录）。
-        let t = Target { host: "evil.test".into(), port: 443, ip: None };
-        record(&t, "CONNECT", false, "deny:default", "test");
-        record(&t, "POST", false, "deny:default", "test");
-        record(&t, "GET", true, "allow:read", "test");
-        record_hit("test", "deny:sensitive-fingerprint", "test hit");
+        // 独立临时目录：同进程并行测试各自写自己的 jsonl，不再串味（CI 曾实测 6 vs 4）。
+        let dir = std::env::temp_dir().join(format!("pj-egress-audit-stats-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let audit: &Path = &dir;
 
-        let s = stats();
+        // 写 4 条真实事件到隔离目录。
+        let t = Target { host: "evil.test".into(), port: 443, ip: None };
+        record_at(audit, &t, "CONNECT", false, "deny:default", "test");
+        record_at(audit, &t, "POST", false, "deny:default", "test");
+        record_at(audit, &t, "GET", true, "allow:read", "test");
+        record_hit_at(audit, "test", "deny:sensitive-fingerprint", "test hit");
+
+        let s = stats_at(audit);
         // 断言的是「写进去的事件被真实数出来了」，数字来自事件本身。
         assert_eq!(s.total, 4, "写了 4 条真实事件");
         assert_eq!(s.deny, 3, "3 条 deny");
         assert_eq!(s.allow, 1, "1 条 allow");
         assert_eq!(s.high_risk, 1, "1 条高危（敏感指纹）");
         assert_eq!(s.by_direction.get("read").copied(), Some(1));
+
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
