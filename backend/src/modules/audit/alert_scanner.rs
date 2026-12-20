@@ -8,19 +8,29 @@
 //! （risk_alert，接收人 = active 超管 ∪ 项目 manager）并入队 webhook alert.raised。
 //! 扫描窗口 > 轮询间隔，重叠部分由 alert_events 去重兜底，不漏不重。
 
+#[cfg(feature = "enterprise")]
 use std::collections::{BTreeSet, HashMap};
 
-use chrono::{Duration, Utc};
-use projecty_entity::{milestones, operation_logs, project_members, projects, tasks, users};
+use chrono::Utc;
+#[cfg(feature = "enterprise")]
+use chrono::Duration;
+use projecty_entity::{milestones, projects};
 use sea_orm::{ColumnTrait, ConnectionTrait, DatabaseBackend, DatabaseConnection, EntityTrait, QueryFilter, Statement, TransactionTrait};
 use uuid::Uuid;
 
+// A/H 系列风险告警的企业版依赖：社区版不编译这些导入。
+#[cfg(feature = "enterprise")]
+use projecty_entity::{operation_logs, project_members, tasks, users};
+#[cfg(feature = "enterprise")]
 use super::anomalies::{self, AnomalyScope};
+#[cfg(feature = "enterprise")]
 use super::risk::{self, RiskLevel};
+#[cfg(feature = "enterprise")]
 use super::service::build_risk_maps;
 
 const POLL_INTERVAL_SECS: u64 = 60;
-/// 扫描窗口（> 轮询间隔，重叠由 alert_events 去重兜底）
+/// 扫描窗口（> 轮询间隔，重叠由 alert_events 去重兜底）——仅 A/H 告警段用。
+#[cfg(feature = "enterprise")]
 const SCAN_WINDOW: Duration = Duration::minutes(30);
 
 pub async fn run(db: DatabaseConnection) {
@@ -37,15 +47,19 @@ pub async fn run(db: DatabaseConnection) {
 }
 
 /// 一轮扫描；返回本轮新告警条数。
+///
+/// 里程碑到期通知（日期驱动）社区版/企业版都跑；A/H 系列风险告警仅企业版编译。
 pub(crate) async fn scan_once(db: &DatabaseConnection) -> Result<usize, sea_orm::DbErr> {
-    let since = Utc::now() - SCAN_WINDOW;
     let mut fired = 0;
-
-    // 「忽略该规则」白名单：A 系列在 detect 内过滤，H 系列在这里对每条 flag 兜底
-    let ignores = super::rule_ignores::load_ignores(db).await?;
 
     // 里程碑到期（**日期驱动**，与日志无关）：放在最前面，免得被下面「没有日志就早退」跳过。
     fired += scan_milestone_due(db).await?;
+
+    #[cfg(feature = "enterprise")]
+    {
+    let since = Utc::now() - SCAN_WINDOW;
+    // 「忽略该规则」白名单：A 系列在 detect 内过滤，H 系列在这里对每条 flag 兜底
+    let ignores = super::rule_ignores::load_ignores(db).await?;
 
     // ---- A 系列：实时检测结果过滤 high+（§1 决策：critical + high 才告警，medium/low 仪表盘可见即可）----
     // 超管 scope：managed_project_ids=None 即全量
@@ -136,6 +150,7 @@ pub(crate) async fn scan_once(db: &DatabaseConnection) -> Result<usize, sea_orm:
             }
         }
     }
+    } // end #[cfg(feature = "enterprise")] A/H 风险告警段
     Ok(fired)
 }
 
@@ -217,6 +232,7 @@ async fn scan_milestone_due(db: &DatabaseConnection) -> Result<usize, sea_orm::D
 /// 去重 + 通知（§4.2/§4.3）：事务内先插 alert_events（ON CONFLICT DO NOTHING，
 /// 0 行 = 已报过直接跳过），再展开接收人写 notifications + 入队 webhook。
 /// 返回是否为本轮新告警。
+#[cfg(feature = "enterprise")]
 #[allow(clippy::too_many_arguments)]
 async fn fire(
     db: &DatabaseConnection,
@@ -260,6 +276,7 @@ async fn fire(
 
 /// 接收人展开（§4.3）：全部 active 超管 ∪（事件有 project_id 时）项目 manager；
 /// manager 查不到时仅超管兜底。
+#[cfg(feature = "enterprise")]
 async fn alert_recipients<C>(conn: &C, project_id: Option<Uuid>) -> Result<Vec<Uuid>, sea_orm::DbErr>
 where
     C: ConnectionTrait + Send + Sync,
@@ -297,6 +314,7 @@ where
     Ok(ids)
 }
 
+#[cfg(feature = "enterprise")]
 fn level_str(level: RiskLevel) -> &'static str {
     match level {
         RiskLevel::Low => "low",

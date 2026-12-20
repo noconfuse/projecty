@@ -14,6 +14,8 @@ export interface Capabilities {
     agent_egress: boolean;
     key_risk_desk: boolean;
     run_trace: boolean;
+    /** 审计风险规则（H1–H25 / A1–A15）判定：社区版恒 false，走购买门 */
+    audit_risk: boolean;
   };
 }
 

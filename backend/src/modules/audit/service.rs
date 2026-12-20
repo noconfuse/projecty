@@ -2747,6 +2747,7 @@ mod tests {
 
     // ───────── bucket_risk_counts：风险归桶 ─────────
 
+    #[cfg(feature = "enterprise")]
     fn empty_risk_ctx<'a>(status: &'a HashMap<Uuid, String>, orders: &'a HashMap<Uuid, i32>, roles: &'a HashMap<(Uuid, Uuid), String>, worklogs: &'a HashSet<Uuid>) -> risk::RiskContext<'a> {
         risk::RiskContext {
             status_categories: status,
@@ -2756,6 +2757,7 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "enterprise")]
     #[test]
     fn bucket_risk_counts_skips_low_and_medium_rows_entirely() {
         // 回归：Medium 行曾在 match 之前 or_default() 出一个 (0,0) 空桶，
@@ -2772,6 +2774,7 @@ mod tests {
         assert!(buckets.is_empty(), "Medium 行不得产生任何桶，实际 {:?}", buckets);
     }
 
+    #[cfg(feature = "enterprise")]
     #[test]
     fn bucket_risk_counts_groups_high_and_critical_by_project() {
         let p1 = Uuid::new_v4();

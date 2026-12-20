@@ -29,14 +29,18 @@
   // 默认 true 让企业版首屏不闪购买门；社区版拿到 false 后立刻收敛。
   // 企业功能的加载函数全部以它为闸门：社区版不发起那些已被后端 gate 掉的请求（避免 404 噪音）。
   let enterprise = $state(true);
+  // 审计风险规则（H/A 系列）判定能力，独立于总开关：社区版构建不含判定代码。
+  let auditRisk = $state(true);
   let capsLoaded = $state(false);
   async function loadCapabilities() {
     try {
       const res = await getCapabilities();
       enterprise = res.data.enterprise;
+      auditRisk = res.data.features.audit_risk;
     } catch {
       // 探测失败按社区版收敛：宁可显示购买门，也不让 404 污染页面。
       enterprise = false;
+      auditRisk = false;
     } finally {
       capsLoaded = true;
     }
@@ -183,6 +187,8 @@
   };
 
   async function loadAnomalyTab() {
+    // 社区版构建不含 A 系列判定，不发异常检测请求（避免无谓 404/空数据噪音）。
+    if (!auditRisk) return;
     anomalyTabLoading = true;
     try {
       const resp = await listAdminLogAnomalies({
@@ -1190,8 +1196,10 @@
     {/if}
   {/if}
 {:else if activeTab === 'risk'}
-  <!-- 风险视图 -->
-  {#if viewMode === 'admin'}
+  <!-- 风险视图：H 系列静态定级 + A 系列时序异常判定均为企业版能力，社区版整块走购买门 -->
+  {#if !auditRisk}
+    <EnterpriseGate title="审计风险规则与异常检测" hint="H1–H25 风险定级、A1–A15 时序异常检测与告警仅企业版提供。开通授权后可查看。" />
+  {:else if viewMode === 'admin'}
     <!-- 处置台：按 Key + Agent 类型聚合，管理者可直接撤销（企业版专属） -->
     {#if !enterprise}
       <EnterpriseGate title="Agent 风险处置台" />

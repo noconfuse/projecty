@@ -34,6 +34,8 @@ pub async fn capabilities() -> Json<serde_json::Value> {
             "agent_egress": enterprise,
             "key_risk_desk": enterprise,
             "run_trace": enterprise,
+            // 审计风险规则（H1–H25 静态定级 + A1–A15 时序异常）判定实现仅企业版编译。
+            "audit_risk": enterprise,
         }
     }))
 }

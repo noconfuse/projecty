@@ -30,6 +30,7 @@ pub enum RiskLevel {
     Critical,
 }
 
+#[cfg(feature = "enterprise")]
 impl RiskLevel {
     fn bump(self) -> Self {
         match self {
@@ -60,6 +61,7 @@ pub struct RiskContext<'a> {
     pub tasks_with_worklogs: &'a HashSet<Uuid>,
 }
 
+#[cfg(feature = "enterprise")]
 impl RiskContext<'_> {
     fn status_category(&self, id: Uuid) -> Option<&str> {
         self.status_categories.get(&id).map(String::as_str)
@@ -80,6 +82,9 @@ impl RiskContext<'_> {
 
 /// 对单条日志求值，返回命中的风险标记（未命中返回空——§5.6 的「默认 low 仅标记」
 /// 由展示层兜底：无 flags 即普通操作，不产生噪音标记）。
+///
+/// H1–H25 规则判定属企业版：社区版构建不含任何规则匹配代码，恒返回空。
+#[cfg(feature = "enterprise")]
 pub fn evaluate(log: &operation_logs::Model, ctx: &RiskContext) -> Vec<RiskFlag> {
     // 三期-a：只对执行成功的日志求值——被规则拒绝 (result='blocked') 的操作未实际生效，
     // 不产生 H 系列风险标记（由 A8 在异常事件侧单独覆盖拒绝风暴）。
@@ -231,6 +236,13 @@ pub fn evaluate(log: &operation_logs::Model, ctx: &RiskContext) -> Vec<RiskFlag>
     flags
 }
 
+/// 社区版：H 系列规则判定不编进二进制，恒无风险标记（API 契约不变）。
+#[cfg(not(feature = "enterprise"))]
+pub fn evaluate(_log: &operation_logs::Model, _ctx: &RiskContext) -> Vec<RiskFlag> {
+    Vec::new()
+}
+
+#[cfg(feature = "enterprise")]
 fn flag(rule: &'static str, level: RiskLevel, reason: &str) -> RiskFlag {
     RiskFlag {
         rule,
@@ -239,15 +251,17 @@ fn flag(rule: &'static str, level: RiskLevel, reason: &str) -> RiskFlag {
     }
 }
 
+#[cfg(feature = "enterprise")]
 fn json_str<'a>(value: &'a Option<serde_json::Value>, key: &str) -> Option<&'a str> {
     value.as_ref()?.get(key)?.as_str()
 }
 
+#[cfg(feature = "enterprise")]
 fn json_uuid(value: &Option<serde_json::Value>, key: &str) -> Option<Uuid> {
     Uuid::parse_str(json_str(value, key)?).ok()
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "enterprise"))]
 mod tests {
     use super::*;
     use chrono::Utc;

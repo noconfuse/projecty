@@ -93,7 +93,7 @@ async fn serve() -> anyhow::Result<()> {
     // 邮件通知投递 worker（docs/19）：邮件 = 站内通知外发，复用站内通知接收人。
     tokio::spawn(modules::email::worker::run(db.clone(), config.web_base_url.clone()));
 
-    // 风险告警扫描 worker（docs/16 §4.1）：A/H 系列 high+ 事件 → 站内通知 + webhook alert.raised
+    // 告警扫描 worker：里程碑到期通知（社区版）+ A/H 系列风险告警（企业版）
     tokio::spawn(modules::audit::alert_scanner::run(db.clone()));
 
     // 任务「可以开工」补发 worker：前置已清、开始时间刚到 ⇒ 补发一条 unblocked（agent 排期）。
