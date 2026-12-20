@@ -33,7 +33,7 @@
 | 21 | [多 Agent 写并发与一致性治理](./21-多Agent写并发与一致性治理.md) | 方案 v2 |
 | 22 | [设计理念与实体构成](./22-设计理念与实体构成.md) | 理念基线 |
 
-> 发布流程见根目录 [README.md](../README.md) 的「维护者：版本发布」与 `.github/workflows/release.yml`；部署方式见 [deploy/README.md](../deploy/README.md)。
+> 发布流程见根目录 [README.md](../README.md) 的「发布」与 `.github/workflows/release.yml`；部署方式见 [deploy/README.md](../deploy/README.md)。
 
 另有 `manual/` —— 面向使用者的操作手册（00 系统到手 / 01–07 网站端 / 08 朴捷助手），与设计文档分开：
 设计文档记「为什么这么做」，手册只记「怎么点」。

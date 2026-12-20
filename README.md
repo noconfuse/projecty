@@ -49,28 +49,9 @@ curl -fsSL https://github.com/noconfuse/projecty/releases/latest/download/instal
   | PROJECTY_BASE=http://your-server:8080 sh
 ```
 
-## 维护者：版本发布
+## 发布
 
-推送 `v*` 版本标签会触发 `.github/workflows/release.yml`，在 macOS runner 上交叉编译四平台产物并发布到 GitHub Releases；日常 push / PR 只跑 CI，不执行发布构建。
-
-维护者需在仓库的 **Settings → Secrets and variables → Actions** 配置签名材料：
-
-- Secret `UPDATE_SIGNING_KEY_PEM`：完整的 `updates-signing.pem` 私钥内容。
-- Variable `PROJECTY_UPDATE_PUBKEY`：与该私钥匹配的 base64 公钥。
-
-```bash
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-也可以本地运行同一个发布脚本：
-
-```bash
-./scripts/release.sh            # 版本号取当天日期
-./scripts/release.sh v1.2.0     # 指定版本号
-```
-
-脚本会先构建 UI、拉取 OfficeCLI，再交叉编译四平台 `projecty`。本地发布同样需要 `PROJECTY_UPDATE_PUBKEY`、`~/.projecty/updates-signing.pem` 私钥和已登录的 `gh`。Release 资产包括四平台二进制、`WebView2Loader.dll`、签名清单及安装 / 卸载脚本。
+`v*` 版本标签触发 `.github/workflows/release.yml`，在 macOS runner 上交叉编译四平台助手二进制并发布到 GitHub Releases；日常 push / PR 只跑 CI。发布脚本见 `scripts/release.sh`，签名材料由维护者在仓库 Actions 设置中配置（配置名见 workflow）。
 
 ## 共享资产
 
