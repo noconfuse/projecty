@@ -12,11 +12,11 @@ repository.workspace = true
 # Demo 环境构建: cargo build --release --features demo
 demo = []
 # 企业版构建: cargo build --features enterprise
-# 透传到 enterprise 接缝 crate 的私有实现开关。
+# 透传启用 enterprise 能力标记；企业功能实现由本 feature 在后端代码内隔离。
 enterprise = ["projecty-enterprise/impl"]
 
 [dependencies]
-# 企业版能力接缝(公开仓只有 trait 声明,私有实现构建时注入)。
+# 企业版能力标记；企业功能实现在本仓内以 feature gate 隔离。
 projecty-enterprise = { path = "../enterprise", optional = true }
 projecty-entity = { path = "entity" }
 projecty-migration = { path = "migrations" }

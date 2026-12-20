@@ -12,11 +12,11 @@ path = "src/main.rs"
 
 [features]
 # 企业版构建: cargo build --features enterprise
-# 透传到 enterprise 接缝 crate 的私有实现开关;社区版不含任何企业判定/处置代码。
+# 透传启用 enterprise 能力标记;社区版不含任何企业判定/处置代码。
 enterprise = ["projecty-enterprise/impl"]
 
 [dependencies]
-# 企业版能力接缝(公开仓只有 trait 声明,私有实现构建时注入)。
+# 企业版能力标记；企业功能实现在本仓内以 feature gate 隔离。
 projecty-enterprise = { path = "../enterprise", optional = true }
 anyhow.workspace = true
 axum.workspace = true
