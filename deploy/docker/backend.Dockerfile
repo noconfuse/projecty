@@ -96,14 +96,16 @@ COPY backend backend
 # 先把依赖拉齐（失败就整轮重试），再编译：
 #   · 下载与编译分开，504 抖动最多只耽误下载这一步，不会白编一遍；
 #   · 依赖落在 BuildKit 缓存挂载里，`cargo build` 直接命中，不再访问网络。
-RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry \
+# 缓存 id 带 CARGO_REGISTRY 后缀：rsproxy 与 official 拉到的 index 不通用，
+# 混用会让切换源后仍命中旧源残留的损坏 index（CI 曾因此 cargo fetch 6 次全失败）。
+RUN --mount=type=cache,id=cargo-registry-${TARGETARCH}-${CARGO_REGISTRY},target=/usr/local/cargo/registry \
     for attempt in 1 2 3 4 5 6; do \
-      if cargo fetch --locked || cargo fetch; then exit 0; fi; \
+      if cargo fetch --locked > /tmp/fetch.log 2>&1 || cargo fetch >> /tmp/fetch.log 2>&1; then exit 0; fi; \
       echo "cargo fetch 第 ${attempt} 次失败（网络抖动），$((attempt * 10)) 秒后重试"; \
       sleep $((attempt * 10)); \
     done; \
-    echo "依赖下载连续 6 次失败，请检查 rsproxy.cn 是否可达"; exit 1
-RUN --mount=type=cache,id=cargo-registry-${TARGETARCH},target=/usr/local/cargo/registry \
+    echo "=== 依赖下载连续 6 次失败，cargo 真实错误：==="; cat /tmp/fetch.log; exit 1
+RUN --mount=type=cache,id=cargo-registry-${TARGETARCH}-${CARGO_REGISTRY},target=/usr/local/cargo/registry \
     --mount=type=cache,id=cargo-target-${TARGETARCH},target=/src/target \
     PROJECTY_VERSION=${PROJECTY_VERSION} \
     PROJECTY_MIN_PROJECTY_VERSION=${PROJECTY_MIN_PROJECTY_VERSION} \
