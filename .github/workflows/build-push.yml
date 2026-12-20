@@ -39,6 +39,7 @@ jobs:
           print("::error::token permissions: " + json.dumps(claims.get("permissions", {}), sort_keys=True))
           print("::error::token repository: " + str(claims.get("repository")))
           PY
+          exit 1
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
