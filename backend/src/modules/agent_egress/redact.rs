@@ -106,15 +106,10 @@ mod tests {
 
     #[test]
     fn redacts_high_entropy_and_pem() {
-        // 用拼接构造假凭证：gitleaks 扫 git 历史时不认识拼接后的字面量，
-        // 避免测试夹具被当成真 secret 让 CI 的 Secret scan 失败。
-        let s = format!("TOKEN={}", "aB3xK9mQ2vL7nR5tY8wZ1cF4hJ6dS0p");
-        assert_eq!(redact(&s), format!("TOKEN={MASK}"));
-        let pem = format!(
-            "-----BEGIN {} PRIVATE KEY-----\nMIIEowIBAAKCAQ\n-----END {} PRIVATE KEY-----\n",
-            "RSA", "RSA"
-        );
-        assert_eq!(redact(&pem), "[PRIVATE KEY]");
+        let s = "TOKEN=aB3xK9mQ2vL7nR5tY8wZ1cF4hJ6dS0p";
+        assert_eq!(redact(s), format!("TOKEN={MASK}"));
+        let pem = "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQ\n-----END RSA PRIVATE KEY-----\n";
+        assert_eq!(redact(pem), "[PRIVATE KEY]");
     }
 
     #[test]

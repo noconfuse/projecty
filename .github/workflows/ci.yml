@@ -58,9 +58,4 @@ jobs:
           sudo install -m 0755 gitleaks /usr/local/bin/gitleaks
 
       - name: Scan git history
-        run: |
-          gitleaks git --config .gitleaks.toml --redact --verbose --report-format json --report-path /tmp/gitleaks.json || {
-            echo "=== GITLEAKS FINDINGS ==="
-            cat /tmp/gitleaks.json
-            exit 1
-          }
+        run: gitleaks git --config .gitleaks.toml --redact --verbose

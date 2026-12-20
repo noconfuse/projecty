@@ -9,11 +9,19 @@ description = "示例配置中的占位符"
 paths = ['''agentd/agentd\.example\.toml''']
 regexes = ['''proj_替换成''']
 
-# API 示例文档里的 `proj_abc12345abcd` 与 `Bearer <jwt>` 都是占位符。
-# 不写 paths 约束：gitleaks 的 allowlist 要求 path AND regex 同时命中，
-# 而文档迁移后路径变了（website仓 docs/10-* → docs/10-*），带 paths 的
-# 豁免会失效导致 CI Secret scan 误报失败。这两个串是明确的示例占位符，
-# 按 secret 值全局豁免即可，真实 key 不含这些字面串。
+# 测试夹具与文档示例里的假凭证——都是硬编码的假值，不是真凭证：
+#   - redact.rs 的 sk-*/随机串用于测试脱敏规则本身，必须长得像真 key；
+#   - mcp-adapter/README.md 的 proj_abc123def456... 是 MCP 配置示例；
+#   - docs/10 的 proj_abc12345abcd、Bearer <jwt> 是 API 文档占位符。
+# gitleaks 扫的是全部 git 历史（10 commits），改当前源码无法消除历史提交
+# 里的串（连 format! 拼接也没用——字面量仍在源码里）。只能按 secret 值
+# 全局豁免：这些字面串不会出现在真实凭证里，豁免它们安全。
 [[allowlists]]
-description = "API 示例文档中的占位符（全局豁免）"
-regexes = ['''proj_abc12345abcd''', '''Bearer <jwt>''']
+description = "测试夹具与文档示例中的假凭证（全局豁免）"
+regexes = [
+  '''sk-abcdefghijklmnop1234''',
+  '''aB3xK9mQ2vL7nR5tY8wZ1cF4hJ6dS0p''',
+  '''proj_abc123def456''',
+  '''proj_abc12345abcd''',
+  '''Bearer <jwt>''',
+]
