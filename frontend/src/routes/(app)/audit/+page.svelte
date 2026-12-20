@@ -2,6 +2,7 @@
   import { onMount } from 'svelte';
   import { page } from '$app/state';
   import { listAdminLogs, getAdminLogStats, listAdminLogAnomalies, getAuditIntegrity, listRuleIgnores, createRuleIgnore, deleteRuleIgnore, listAgentEgress, type AgentEgressEvent, listAgentRunTraces, getAgentRunTrace, type AgentRunTrace, listAgentRisk, type AgentRiskRow, listKeyRisks, type KeyRiskRow } from '$lib/api/audit';
+  import { getCapabilities } from '$lib/api/capabilities';
   import { listProjects, listProjectMembers } from '$lib/api/projects';
   import { listMyApiKeys, revokeApiKey } from '$lib/api/api_keys';
   import { ApiClientError } from '$lib/api/client';
@@ -9,6 +10,7 @@
   import { toast } from '$lib/features/ui/toast.svelte';
   import { confirmDialog, promptDialog } from '$lib/features/ui/dialog.svelte';
   import EmptyState from '$lib/components/EmptyState.svelte';
+  import EnterpriseGate from '$lib/components/EnterpriseGate.svelte';
   import LoadingState from '$lib/components/LoadingState.svelte';
   import PageHeader from '$lib/components/PageHeader.svelte';
   import Pager from '$lib/components/Pager.svelte';
@@ -22,6 +24,23 @@
   import type { AdminLogStats, AnomalyEvent, AuditIntegrity, OperationLog, ProjectView, ApiKeyView, RuleIgnore } from '$lib/api/types';
 
   const PAGE_SIZE = 50;
+
+  // —— 企业版能力（后端构建期固化，前端只读结论）——
+  // 默认 true 让企业版首屏不闪购买门；社区版拿到 false 后立刻收敛。
+  // 企业功能的加载函数全部以它为闸门：社区版不发起那些已被后端 gate 掉的请求（避免 404 噪音）。
+  let enterprise = $state(true);
+  let capsLoaded = $state(false);
+  async function loadCapabilities() {
+    try {
+      const res = await getCapabilities();
+      enterprise = res.data.enterprise;
+    } catch {
+      // 探测失败按社区版收敛：宁可显示购买门，也不让 404 污染页面。
+      enterprise = false;
+    } finally {
+      capsLoaded = true;
+    }
+  }
 
   // —— Tab 切换（三视图：活动 / 风险 / 规则） ——
   type Tab = 'activity' | 'risk' | 'rules';
@@ -46,6 +65,7 @@
   // Agent 级风险汇总：按凭证属主聚合（规则映射，不评分）
   let chainAgents = $state<AgentRiskRow[]>([]);
   async function loadAgentRisk() {
+    if (!enterprise) return;
     try {
       const res = await listAgentRisk(7);
       chainAgents = res.data ?? [];
@@ -57,6 +77,7 @@
   let keyRisksLoaded = $state(false);
   let keyRiskBusy = $state('');
   async function loadKeyRisks() {
+    if (!enterprise) return;
     keyRisksLoading = true;
     try {
       const res = await listKeyRisks(7);
@@ -95,6 +116,7 @@
   }
 
   async function loadChains() {
+    if (!enterprise) return;
     chainLoading = true;
     try {
       const res = await listAgentRunTraces(chainRisk ? { risk: chainRisk } : {});
@@ -127,6 +149,7 @@
   let egLoaded = $state(false);
   let egRisk = $state('');
   async function loadEgress() {
+    if (!enterprise) return;
     egLoading = true;
     try {
       const res = await listAgentEgress(egRisk ? { risk: egRisk, limit: 200 } : { limit: 200 });
@@ -699,6 +722,9 @@
 
   onMount(async () => {
     if (!me) return;
+    // 先定能力再触发任何加载：enterprise 默认 true 是为了企业版首屏不闪，
+    // 社区版必须先拿到 false 才能挡住后续对已 gate 接口（egress/trace/key-risks）的请求。
+    await loadCapabilities();
     if (!isSuperAdmin) {
       await resolveManagedProjects();
       // effect 会自动触发后续加载
@@ -1120,7 +1146,9 @@
       <Pager page={currentPage} hasMore={hasMore} {loading} onpage={(p) => void loadList(p)} />
     {/if}
   {:else if activitySource === 'egress'}
-    {#if egLoading && !egLoaded}
+    {#if !enterprise}
+      <EnterpriseGate title="Agent 出站审计" />
+    {:else if egLoading && !egLoaded}
       <LoadingState label="正在加载 Agent 出站审计…" />
     {:else if egEvents.length === 0}
       <EmptyState icon="log" title="暂无出站事件" />
@@ -1140,7 +1168,9 @@
     {/if}
   {:else}
     <!-- activitySource === 'chain' -->
-    {#if chainLoading && !chainLoaded}
+    {#if !enterprise}
+      <EnterpriseGate title="Agent 执行链路" />
+    {:else if chainLoading && !chainLoaded}
       <LoadingState label="正在加载执行链路…" />
     {:else if chainTraces.length === 0}
       <EmptyState icon="log" title="暂无执行链路" />
@@ -1162,7 +1192,10 @@
 {:else if activeTab === 'risk'}
   <!-- 风险视图 -->
   {#if viewMode === 'admin'}
-    <!-- 处置台：按 Key + Agent 类型聚合，管理者可直接撤销 -->
+    <!-- 处置台：按 Key + Agent 类型聚合，管理者可直接撤销（企业版专属） -->
+    {#if !enterprise}
+      <EnterpriseGate title="Agent 风险处置台" />
+    {:else}
     {@const risky = keyRisks.filter((r) => r.level !== 'info')}
     {@const keyCount = new Set(keyRisks.map((r) => r.key_id).filter(Boolean)).size}
     <div class="dispose-summary">
@@ -1230,6 +1263,7 @@
           </div>
         {/each}
       </section>
+    {/if}
     {/if}
   {:else if chainAgents.length}
     <div class="agent-risk-strip">

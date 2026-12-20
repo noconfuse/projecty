@@ -3,6 +3,7 @@
 
 # Rust
 /target
+/target-enterprise
 **/*.rs.bk
 
 # Node / SvelteKit

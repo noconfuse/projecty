@@ -8,13 +8,26 @@ use axum::{
 };
 use serde_json::json;
 
+/// 企业版专属路由。社区版构建返回空 Router——这些接口（出站审计上报、
+/// E 系列风险判定、Key 风险处置台）的判定逻辑不进社区版二进制。
+fn enterprise_routes() -> Router<AppState> {
+    #[cfg(feature = "enterprise")]
+    {
+        modules::agent_egress::routes::routes()
+    }
+    #[cfg(not(feature = "enterprise"))]
+    {
+        Router::new()
+    }
+}
+
 pub fn api_router() -> Router<AppState> {
     Router::new().route("/healthz", get(healthz)).nest(
         "/api/v1",
         Router::new()
             .merge(modules::admin::routes::routes())
             .merge(modules::agent_channel::routes::routes())
-            .merge(modules::agent_egress::routes::routes())
+            .merge(enterprise_routes())
             .merge(modules::agent_skills::routes::routes())
             .merge(modules::auth::routes::routes())
             .merge(modules::attachments::routes::routes())

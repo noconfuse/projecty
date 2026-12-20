@@ -1,4 +1,8 @@
 pub mod admin;
+/// 企业版专属：Agent 出站审计 / E 系列风险判定 / Key 处置台。
+/// 社区版构建（无 `enterprise` feature）根本不编译这套代码——
+/// 不是靠运行时开关藏起来，是判定逻辑压根不在二进制里。
+#[cfg(feature = "enterprise")]
 pub mod agent_egress;
 pub mod agent_channel;
 pub mod agent_skills;
