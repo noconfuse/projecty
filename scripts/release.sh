@@ -46,7 +46,7 @@ fi
 
 # 官方通道 = GitHub Releases。清单与二进制挂在同一个 Release，
 # releases/latest/download/<asset> 给安装脚本和客户端提供稳定地址。
-RELEASE_REPO="${PROJECTY_RELEASE_REPO:-noconfuse/projecty-agent}"
+RELEASE_REPO="${PROJECTY_RELEASE_REPO:-noconfuse/projecty}"
 RELEASE_BASE="https://github.com/$RELEASE_REPO/releases"
 CLIENT_MANIFEST_URL="${PROJECTY_CLIENT_MANIFEST_URL:-$RELEASE_BASE/latest/download/client-updates.json}"
 UPDATE_SIGNING_KEY="${UPDATE_SIGNING_KEY:-$HOME/.projecty/updates-signing.pem}"

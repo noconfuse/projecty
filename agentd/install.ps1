@@ -26,7 +26,7 @@ $Base = $env:PROJECTY_BASE
 if (-not $Base) { $Base = '__PROJECTY_BASE__' }
 # 助手本体与 DLL 一律从 GitHub Releases 拉；$Base 只用于 MCP 插件和写进配置的服务器地址。
 $ClientBase = $env:PROJECTY_CLIENT_BASE
-if (-not $ClientBase) { $ClientBase = 'https://github.com/noconfuse/projecty-agent/releases/latest/download' }
+if (-not $ClientBase) { $ClientBase = 'https://github.com/noconfuse/projecty/releases/latest/download' }
 $ClientBase = $ClientBase.TrimEnd('/')
 $Mode = '__PROJECTY_MODE__'
 $McpOnly = ($Mode -eq 'mcp')
@@ -53,7 +53,7 @@ function Test-WebView2 {
 
 # 地址必须带协议头。判据只认 ://，不能拿服务端会替换的那个标记做比较。
 if ($Base -notmatch '://') {
-  Die "没有服务器地址。助手二进制从 GitHub Releases 下载，但 MCP 插件和配置仍需知道服务器地址：`n`n    `$env:PROJECTY_BASE='http://example.com:28080'; irm https://github.com/noconfuse/projecty-agent/releases/latest/download/install.ps1 | iex"
+  Die "没有服务器地址。助手二进制从 GitHub Releases 下载，但 MCP 插件和配置仍需知道服务器地址：`n`n    `$env:PROJECTY_BASE='http://example.com:28080'; irm https://github.com/noconfuse/projecty/releases/latest/download/install.ps1 | iex"
 }
 
 $HomeDir = $env:USERPROFILE

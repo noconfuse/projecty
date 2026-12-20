@@ -67,7 +67,7 @@ git push origin v0.1.0
 Release 资产包括四平台二进制、`WebView2Loader.dll`、签名清单和安装 / 卸载脚本。安装命令示例：
 
 ```bash
-curl -fsSL https://github.com/noconfuse/projecty-agent/releases/latest/download/install.sh | PROJECTY_BASE=http://你的服务器:8080 sh
+curl -fsSL https://github.com/noconfuse/projecty/releases/latest/download/install.sh | PROJECTY_BASE=http://你的服务器:8080 sh
 ```
 
 ## 与网站端共享的资产

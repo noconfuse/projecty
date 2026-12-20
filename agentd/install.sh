@@ -26,7 +26,7 @@ BASE="${PROJECTY_BASE:-__PROJECTY_BASE__}"
 BASE="${BASE%/}"
 
 # Projecty Agent 本体与 DLL 一律从 GitHub Releases 下载，不经过后端；BASE 只用于 MCP 插件和写进配置的服务器地址。
-CLIENT_BASE="${PROJECTY_CLIENT_BASE:-https://github.com/noconfuse/projecty-agent/releases/latest/download}"
+CLIENT_BASE="${PROJECTY_CLIENT_BASE:-https://github.com/noconfuse/projecty/releases/latest/download}"
 CLIENT_BASE="${CLIENT_BASE%/}"
 
 step() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
@@ -47,7 +47,7 @@ case "$BASE" in
 
   1) 推荐一行命令（网站「接入指南」里会带上你的地址）：
 
-       curl -fsSL https://github.com/noconfuse/projecty-agent/releases/latest/download/install.sh | PROJECTY_BASE=http://example.com:28080 sh
+       curl -fsSL https://github.com/noconfuse/projecty/releases/latest/download/install.sh | PROJECTY_BASE=http://example.com:28080 sh
 
   2) 或者下载脚本后自己指定：
 

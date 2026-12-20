@@ -80,7 +80,7 @@
     };
   });
 
-  const REPO = 'https://github.com/noconfuse/projecty-agent';
+  const REPO = 'https://github.com/noconfuse/projecty';
   const RELEASES = `${REPO}/releases/latest`;
 
   // 下载主入口改成一行安装命令：脚本自动探测平台、装运行器 + 桌面入口 + MCP 插件，
