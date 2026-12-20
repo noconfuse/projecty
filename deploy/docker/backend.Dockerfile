@@ -51,6 +51,9 @@ RUN mkdir -p /usr/local/cargo && \
 
 # 先复制依赖描述，便于 Docker 利用依赖编译缓存。
 COPY Cargo.toml Cargo.lock ./
+# workspace members 含 agentd，cargo fetch 解析 workspace 时找不到它的 manifest
+# 会直接失败（与网络无关）。monorepo 迁移时补了 mcp-adapter/enterprise，漏了 agentd。
+COPY agentd/Cargo.toml agentd/Cargo.toml
 COPY backend/Cargo.toml backend/Cargo.toml
 COPY backend/entity/Cargo.toml backend/entity/Cargo.toml
 COPY backend/migrations/Cargo.toml backend/migrations/Cargo.toml
