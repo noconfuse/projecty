@@ -64,7 +64,12 @@ curl -fsSL https://github.com/noconfuse/projecty/releases/latest/download/instal
 
 ## 授权
 
-双许可：**AGPL-3.0 或商业许可**，二选一，见 [LICENSE](LICENSE)。商标权保留，第三方组件见 [NOTICE](NOTICE)。
+本仓分两类代码，边界见 [LICENSE](LICENSE)：
+
+- **社区代码**：AGPL-3.0 或商业许可，二选一。
+- **企业代码**（`enterprise/`、`agent_egress/`、`anomalies_rules.rs` 及各文件中由 `enterprise` feature 保护的代码块）：专有许可，见 [LICENSE-ENTERPRISE](LICENSE-ENTERPRISE)，需单独商业授权。
+
+商标权保留，第三方组件见 [NOTICE](NOTICE)。
 
 ## 安全
 

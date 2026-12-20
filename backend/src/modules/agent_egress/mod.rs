@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
 //! Agent 出站审计事件上报与查询（docs/07 P2）。
 //!
 //! 员工机器上的朴捷助手把本机 `~/.projecty/projecty/egress/*.jsonl` 批量上报到

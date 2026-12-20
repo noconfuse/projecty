@@ -11,6 +11,8 @@ members = [
 
 [workspace.package]
 edition = "2024"
+# 社区 crate 用双许可；enterprise crate 在自身 manifest 里覆盖为专有许可。
+# 边界定义见根目录 LICENSE，企业许可全文见 LICENSE-ENTERPRISE。
 license = "AGPL-3.0-only OR LicenseRef-Commercial"
 authors = ["Projecty contributors"]
 repository = "https://github.com/noconfuse/projecty"

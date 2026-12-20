@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
 use chrono::{DateTime, Utc};
 use sea_orm::{
     ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter,

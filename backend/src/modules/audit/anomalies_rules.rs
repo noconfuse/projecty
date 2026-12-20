@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
 //! A 系列异常规则判定实现（A1–A15），仅企业版编译。
 //! 社区版不编译本文件；公共类型与 detect 分派见 anomalies.rs。
 

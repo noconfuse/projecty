@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
 //! 链路命令原文脱敏（docs/07 P2）。
 //!
 //! 审计落库前把凭据形态的串打掉——审计本身不能成为第二个泄露源。

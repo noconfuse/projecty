@@ -1,0 +1,58 @@
+PROJECTY ENTERPRISE LICENSE
+===========================
+
+SPDX identifier: LicenseRef-Projecty-Enterprise
+
+Copyright (c) 2026 Projecty. All rights reserved.
+
+This license governs only the Enterprise Code of this repository, as defined
+in the root LICENSE file. Enterprise Code is NOT licensed under the GNU Affero
+General Public License and is NOT part of the dual-licensed Community Code.
+
+1. GRANT
+
+Subject to a separate written commercial agreement and payment of the applicable
+fee, the copyright holder grants the recipient a non-exclusive, non-transferable,
+non-sublicensable right to:
+
+  (a) build, install and run the Enterprise Code, in binary form, for the
+      recipient's internal business purposes;
+  (b) use the enterprise functions exposed by that build; and
+  (c) make a reasonable number of copies solely for backup and disaster recovery.
+
+2. RESTRICTIONS
+
+Without the copyright holder's prior written consent, the recipient may not:
+
+  (a) disclose, publish, redistribute or sublicense the Enterprise Code or its
+      source, in whole or in part;
+  (b) remove, alter or obscure any copyright, license or proprietary notice;
+  (c) use the Enterprise Code to provide services to third parties, or include
+      it in a product offered to third parties;
+  (d) reverse engineer, decompile or disassemble the Enterprise Code, except
+      to the extent such restriction is prohibited by applicable law; or
+  (e) circumvent or disable any license check, feature gate or technical
+      protection measure.
+
+3. NO AGPL RIGHTS
+
+No rights under the GNU Affero General Public License are granted to the
+Enterprise Code. Section 13 of the AGPL does not apply to Enterprise Code.
+Combining a build of Enterprise Code with AGPL-licensed Community Code does
+not relicense the Enterprise Code.
+
+4. TERM AND TERMINATION
+
+This license is effective only while the commercial agreement is in force.
+It terminates automatically upon breach of any restriction in section 2.
+Sections 3, 4 and 5 survive termination.
+
+5. DISCLAIMER
+
+THE ENTERPRISE CODE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS
+OR IMPLIED. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE COPYRIGHT HOLDER SHALL
+NOT BE LIABLE FOR ANY DAMAGES ARISING FROM ITS USE.
+
+6. CONTACT
+
+Commercial licensing: https://github.com/noconfuse

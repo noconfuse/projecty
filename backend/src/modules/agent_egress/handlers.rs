@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
 use axum::{
     Json,
     extract::{Query, State},

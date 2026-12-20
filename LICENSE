@@ -1,22 +1,45 @@
-PROJECTY DUAL LICENSE
-=====================
+PROJECTY LICENSE SCOPE
+======================
 
-Projecty is licensed under the GNU Affero General Public License, version 3
-(AGPL-3.0) OR a commercial license. You may choose either one.
+This repository contains two distinct classes of code. They carry different
+licenses. The feature gate is a technical boundary; the license boundary below
+is the legal one.
 
-  * AGPL-3.0 (the default, full text below): free to use, modify and
-    self-host. If you modify the software and make it available to users
-    over a network, section 13 requires you to offer those users the
-    Corresponding Source of your modified version.
+1. COMMUNITY CODE — AGPL-3.0-only OR LicenseRef-Commercial
 
-  * Commercial license: for organizations that cannot comply with AGPL-3.0
-    (for example, to keep modifications proprietary or to run a closed
-    SaaS deployment). Terms and pricing are set by the copyright holder;
-    contact the maintainer at https://github.com/noconfuse to obtain it.
+   All files in this repository EXCEPT the Enterprise Code listed in section 2.
+   You may choose either license:
 
-The SPDX identifier for this dual licensing is:
+   * AGPL-3.0 (the default, full text below): free to use, modify and
+     self-host. If you modify the software and make it available to users
+     over a network, section 13 requires you to offer those users the
+     Corresponding Source of your modified version.
 
-    AGPL-3.0-only OR LicenseRef-Commercial
+   * Commercial license: for organizations that cannot comply with AGPL-3.0
+     (for example, to keep modifications proprietary or to run a closed
+     SaaS deployment). Terms are set by the copyright holder; contact
+     https://github.com/noconfuse to obtain it.
+
+   SPDX identifier: AGPL-3.0-only OR LicenseRef-Commercial
+
+2. ENTERPRISE CODE — LicenseRef-Projecty-Enterprise (proprietary)
+
+   These files are NOT under AGPL and are NOT part of the dual license:
+
+   * enterprise/                                  (entire crate)
+   * backend/src/modules/agent_egress/            (entire module)
+   * backend/src/modules/audit/anomalies_rules.rs (entire file)
+
+   Plus any block guarded by #[cfg(feature = "enterprise")] inside otherwise
+   community-licensed files (e.g. backend/src/modules/audit/risk.rs,
+   anomalies.rs, alert_scanner.rs, service.rs, mod.rs, system/handlers.rs,
+   http/routes.rs).
+
+   Enterprise Code requires a separate commercial license. The full terms are
+   in LICENSE-ENTERPRISE. The AGPL grants no rights to Enterprise Code, and
+   compiling a community build does not convey any license to it.
+
+   SPDX identifier: LicenseRef-Projecty-Enterprise
 
 The complete text of the GNU Affero General Public License version 3 follows.
 

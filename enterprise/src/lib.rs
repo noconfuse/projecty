@@ -1,4 +1,5 @@
-//! 企业版能力开关。
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
+//! 企业版能力开关。专有许可，见根目录 LICENSE-ENTERPRISE。
 //!
 //! 企业功能与社区版同仓维护，用 `#[cfg(feature = "enterprise")]` 隔离：
 //! 社区版二进制不包含这些代码，也不提供运行时开关。

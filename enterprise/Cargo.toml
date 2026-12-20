@@ -2,7 +2,7 @@
 name = "projecty-enterprise"
 version = "0.1.0"
 edition.workspace = true
-license.workspace = true
+license = "LicenseRef-Projecty-Enterprise"
 authors.workspace = true
 
 [dependencies]

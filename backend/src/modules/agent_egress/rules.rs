@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
 //! Agent 执行链路的 E 系列风险规则（docs/07 P2）。
 //!
 //! 与 H 系列（云端数据审计的单条静态规则）的根本差别：
