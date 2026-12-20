@@ -1,0 +1,14 @@
+[package]
+name = "projecty-enterprise"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+
+[features]
+default = []
+# 企业版实现:构建时由私有 crate 注入 enterprise/src/impl/。
+# 公开仓只有 trait 声明,不含任何判定/处置实现。
+impl = []
