@@ -6,12 +6,19 @@
 
   let {
     title = '企业版功能',
-    hint = '当前为社区版。联系管理员开通企业版授权后可查看。',
-  }: { title?: string; hint?: string } = $props();
+    hint = '开通企业版授权后可查看。',
+    actionHref = 'https://github.com/noconfuse/projecty',
+    actionLabel = '了解企业版',
+  }: {
+    title?: string;
+    hint?: string;
+    actionHref?: string;
+    actionLabel?: string;
+  } = $props();
 </script>
 
 <div class="enterprise-gate">
-  <EmptyState icon="key" {title} {hint} />
+  <EmptyState icon="key" {title} {hint} {actionHref} {actionLabel} />
 </div>
 
 <style>

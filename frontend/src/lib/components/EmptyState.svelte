@@ -59,7 +59,12 @@
         {/each}
       </div>
     {:else if actionHref && actionLabel}
-      <a class="btn btn-secondary btn-sm" href={actionHref}>{actionLabel}</a>
+      <a
+        class="btn btn-secondary btn-sm"
+        href={actionHref}
+        target={actionHref.startsWith('http') ? '_blank' : undefined}
+        rel={actionHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+      >{actionLabel}</a>
     {:else if onAction && actionLabel}
       <button class="btn btn-secondary btn-sm" type="button" onclick={onAction}>{actionLabel}</button>
     {/if}

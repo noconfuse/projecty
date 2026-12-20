@@ -343,8 +343,10 @@
     const all: { id: Tab; label: string }[] = [
       { id: 'activity', label: '活动' },
       { id: 'risk', label: '风险' },
-      { id: 'rules', label: '规则' },
     ];
+    // 规则目录是 H/A/E 规则的展开说明，社区版不编译这些判定实现，
+    // 留着 tab 只会让人误以为社区版能管规则。风险 tab 保留：它是购买门入口。
+    if (auditRisk) all.push({ id: 'rules', label: '规则' });
     if (viewMode === 'admin') return all;
     if (viewMode === 'pm') return all.slice(0, 2);
     return all.slice(0, 1);
@@ -744,7 +746,7 @@
     if (initialTab === 'anomalies' || initialTab === 'risk') switchTab('risk');
     else if (initialTab === 'rules') switchTab('rules');
     else if (initialTab === 'traces') switchTab('activity');
-    void loadRuleIgnores();
+    if (auditRisk) void loadRuleIgnores();
     // 深链（H 系列风险告警通知跳转）：?log=<id> 拉取该日志并直接打开详情弹窗。
     // 与 ?tab= 独立：H 系列告警的载体是单条操作日志而非聚合异常事件。
     const focusLogId = page.url.searchParams.get('log');
@@ -1198,8 +1200,14 @@
 {:else if activeTab === 'risk'}
   <!-- 风险视图：H 系列静态定级 + A 系列时序异常判定均为企业版能力，社区版整块走购买门 -->
   {#if !auditRisk}
-    <EnterpriseGate title="审计风险规则与异常检测" hint="H1–H25 风险定级、A1–A15 时序异常检测与告警仅企业版提供。开通授权后可查看。" />
-  {:else if viewMode === 'admin'}
+    <EnterpriseGate
+      title="审计风险与异常检测"
+      hint="企业版功能，开通授权后可查看。"
+      actionLabel="了解企业版"
+      actionHref="https://github.com/noconfuse/projecty"
+    />
+  {:else}
+    {#if viewMode === 'admin'}
     <!-- 处置台：按 Key + Agent 类型聚合，管理者可直接撤销（企业版专属） -->
     {#if !enterprise}
       <EnterpriseGate title="Agent 风险处置台" />
@@ -1336,6 +1344,7 @@
         </div>
       {/each}
     </section>
+  {/if}
   {/if}
 {:else if activeTab === 'rules'}
   <!-- 规则目录：A 系列时序异常 + H 系列静态风险 + E 系列执行链路 -->
