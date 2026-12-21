@@ -1200,12 +1200,7 @@
 {:else if activeTab === 'risk'}
   <!-- 风险视图：H 系列静态定级 + A 系列时序异常判定均为企业版能力，社区版整块走购买门 -->
   {#if !auditRisk}
-    <EnterpriseGate
-      title="审计风险与异常检测"
-      hint="企业版功能，开通授权后可查看。"
-      actionLabel="了解企业版"
-      actionHref="https://github.com/noconfuse/projecty"
-    />
+    <EnterpriseGate title="审计风险与异常检测" hint="企业版功能，开通授权后可查看。" />
   {:else}
     {#if viewMode === 'admin'}
     <!-- 处置台：按 Key + Agent 类型聚合，管理者可直接撤销（企业版专属） -->
