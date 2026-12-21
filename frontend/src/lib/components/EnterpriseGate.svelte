@@ -7,7 +7,7 @@
   let {
     title = '企业版功能',
     hint = '开通企业版授权后可查看。',
-    actionHref = 'https://github.com/noconfuse/projecty',
+    actionHref = '/enterprise',
     actionLabel = '了解企业版',
   }: {
     title?: string;
