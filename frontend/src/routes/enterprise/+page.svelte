@@ -40,28 +40,28 @@
     {
       k: 'EGRESS',
       title: '出站管控与审计',
-      body: '代理层按白名单判定每一次外部访问，默认拒绝、命中即留痕；敏感片段外发直接拦下并中断本轮。事件落盘并上报，网页端可查。',
+      body: '白名单之外一律拒绝，命中留痕，敏感外发当场拦下。',
     },
     {
       k: 'RISK DESK',
       title: '风险处置台',
-      body: '按 Agent 与 API Key 聚合风险，不让你翻原始链路。看到哪把 Key 在出问题，就地在处置台撤销，不用去改配置。',
+      body: '按 Agent 与 Key 聚合风险，出问题的 Key 就地撤销。',
     },
     {
       k: 'TRACE',
       title: '执行链路回放',
-      body: '把一轮 agent 执行串成可回放的链路：谁、什么时间、走了哪些步骤、命中什么规则。事后能复盘，不是只留一句结果。',
+      body: '一轮执行串成链路：谁、何时、走了哪几步、命中什么规则。',
     },
     {
       k: 'RULES',
       title: '风险规则与异常检测',
-      body: 'H1–H25 风险定级与 A1–A15 时序异常检测，在企业版构建里才编译进来。社区版不含这些判定逻辑，界面也看不到规则入口。',
+      body: 'H1–H25 给单个动作定级，A1–A15 检测连续动作的异常。',
     },
   ];
 
   const facts = [
-    { k: '01', t: '同仓维护', d: '社区版与企业版同一套代码，用 enterprise feature 区分构建产物。' },
-    { k: '02', t: '社区版不含企业代码', d: '社区版二进制不包含企业判定逻辑，也没有运行时开关可以打开。' },
+    { k: '01', t: '同仓维护', d: '社区版与企业版同一套代码，社区版的更新与修复同步进入企业版。' },
+    { k: '02', t: '社区版不含企业代码', d: '企业判定逻辑不编进社区版，界面上也没有对应入口。' },
     { k: '03', t: '专有许可', d: '企业代码为专有许可，需单独商业授权；社区代码为 AGPL-3.0 或商业许可。' },
   ];
 </script>
@@ -148,7 +148,7 @@
       <div>
         <p class="cta-kicker">授权</p>
         <p class="cta-line">社区版开源可用。企业版需单独商业授权。</p>
-        <p class="cta-note">授权范围与条款见企业许可全文；具体报价与开通请在仓库发起 issue 或联系维护者。</p>
+        <p class="cta-note">授权范围与条款见企业许可全文；报价与开通请在仓库发起 issue。</p>
       </div>
       <div class="cta-actions">
         <a class="primary" href={REPO} target="_blank" rel="noopener noreferrer">前往仓库</a>
@@ -159,7 +159,7 @@
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>Projecty · 社区版 AGPL-3.0 / 企业版专有许可</span>
+      <span>Projecty · 社区版 AGPL-3.0 或商业许可 / 企业版专有许可</span>
       <nav aria-label="相关链接">
         <a href={REPO} target="_blank" rel="noopener noreferrer">源码</a>
         <a href="/assistant">助手</a>
