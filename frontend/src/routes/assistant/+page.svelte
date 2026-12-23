@@ -91,11 +91,9 @@
   let origin = $state('');
   let os = $state<'unix' | 'win'>('unix');
   const isWin = $derived(os === 'win');
-  const installCmd = $derived(
-    isWin
-      ? `irm ${origin}/api/v1/agent-skills/projecty/install.ps1 | iex`
-      : `curl -fsSL ${origin}/api/v1/agent-skills/projecty/install.sh | sh`,
-  );
+  const unixCmd = $derived(`curl -fsSL ${origin}/api/v1/agent-skills/projecty/install.sh | sh`);
+  const winCmd = $derived(`irm ${origin}/api/v1/agent-skills/projecty/install.ps1 | iex`);
+  const installCmd = $derived(isWin ? winCmd : unixCmd);
   let copied = $state(false);
   let copyTimer: ReturnType<typeof setTimeout> | undefined;
   onMount(() => {
@@ -194,7 +192,9 @@
           </div>
           {#if origin}
             <div class="cmd">
-              <pre><code>{installCmd}</code></pre>
+              <!-- 两条命令叠在同一个格子里：容器高度取较长那条，切换平台时宽高都不跳。
+                   隐藏的那条用 visibility:hidden（仍占位、不可选中、不进无障碍树）。 -->
+              <pre><code class:off={isWin}>{unixCmd}</code><code class:off={!isWin}>{winCmd}</code></pre>
               <button type="button" class="copy" onclick={() => void copyCmd()} aria-label="复制安装命令">
                 {copied ? '已复制' : '复制'}
               </button>
@@ -438,6 +438,12 @@
     gap: 48px;
     align-items: center;
   }
+  /* grid item 默认 min-width:auto，会被 .cmd 里那条不换行的命令撑到 min-content 宽度：
+     macOS 与 Windows 两条命令长度不同，切换时整块安装面板宽度就跟着跳。
+     归零后列宽只由 fr 决定，命令改为在固定宽度内折行显示。 */
+  .hero-grid > * {
+    min-width: 0;
+  }
   .kicker {
     margin: 0 0 20px;
     font-family: var(--font-mono);
@@ -512,14 +518,22 @@
     background: var(--color-surface-sunken);
     border: 1px solid var(--color-border);
     border-radius: 3px;
-    overflow-x: auto;
+    /* 两条命令叠在同一格：容器尺寸 = 较长那条，切平台时面板宽高都不动。 */
+    display: grid;
+    overflow: hidden;
   }
   .cmd code {
+    grid-area: 1 / 1;
     font-family: var(--font-mono);
     font-size: 12px;
     line-height: 1.6;
-    white-space: pre;
+    /* 折行显示完整命令：命令不再靠撑宽面板来「一行看全」。 */
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     color: var(--color-text);
+  }
+  .cmd code.off {
+    visibility: hidden;
   }
   .cmd-placeholder code {
     color: var(--color-text-muted);
