@@ -50,6 +50,9 @@ subtle.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
+# 运行时也要用：`app.rs` 的 fallback 用 `tower::service_fn` + `oneshot` 把未命中的
+# `/api/*` 拦成 JSON 404（不能落到 SPA index.html）。原来只在 dev-dependencies。
+tower = { version = "0.5", features = ["util"] }
 tower-http.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
@@ -57,5 +60,4 @@ uuid.workspace = true
 yrs = { version = "0.27", features = ["sync"] }
 
 [dev-dependencies]
-# 中间件回归测试用 Router::oneshot (agent_audit_capture 大 body 透传)
-tower = { version = "0.5", features = ["util"] }
+# tower 已移到 [dependencies]（app.rs 运行时要用 service_fn/oneshot），测试照常可用。

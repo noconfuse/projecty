@@ -10,11 +10,25 @@ use axum::{
     Router,
     extract::DefaultBodyLimit,
     middleware::{from_fn, from_fn_with_state},
+    response::IntoResponse,
 };
+use std::convert::Infallible;
+use tower::ServiceExt;
 use tower_http::{
     cors::CorsLayer,
     services::{ServeDir, ServeFile},
 };
+
+/// 未命中的 `/api/*` 必须是 JSON 404，**不能**落到 SPA 兜底。
+///
+/// 单镜像里 axum 同时托管 API 与前端静态产物，`ServeDir.fallback(index.html)` 会把
+/// **任何**未命中路径回成 `200 + index.html`，包括写错的、以及被构建期 gate 掉的 API 路径
+/// （社区版的 `enterprise_routes()` 是空 Router，agent-egress / agent-run-traces 这些请求
+/// 每次都会走到这里）。前端 `request()` 看到 200 就 `response.json()`，于是把 V8 的
+/// `Unexpected token '<', "<!doctype "... is not valid JSON` 原样弹成 toast。
+fn api_not_found() -> axum::response::Response {
+    crate::http::error::AppError::not_found("接口不存在").into_response()
+}
 
 /// 预渲染页面（`/landing`、`/manual/overview` …）在磁盘上是 `landing.html` /
 /// `manual/overview.html` —— 这是 SvelteKit 的产物命名规则，而 `ServeDir` **不会**把
@@ -57,6 +71,9 @@ pub fn build_router(state: AppState) -> Router {
     #[cfg(not(feature = "demo"))]
     let router = api_router();
 
+    let static_service = ServeDir::new(&static_dir).fallback(ServeFile::new(static_dir.join("index.html")));
+    let static_fallback = static_service.clone();
+
     router
         // Kill Switch 紧急切断,和 503 一起被 CORS 覆盖。
         .layer(from_fn_with_state(state.clone(), kill_switch_check))
@@ -74,7 +91,19 @@ pub fn build_router(state: AppState) -> Router {
         // 目录内找不到的走 fallback 回 index.html 且带 200 状态码
         //(not_found_service 会保留 404,深链接刷新会拿到 404 页语义),
         // 由前端路由接管。静态路由挂在访问日志层之外,避免每个 _app 资产刷一行 INFO。
-        .fallback_service(ServeDir::new(&static_dir).fallback(ServeFile::new(static_dir.join("index.html"))))
+        //
+        // ⚠️ 例外:`/api/*` 未命中一律 JSON 404(见 `api_not_found`)——否则前端会把
+        //    兜底回来的 index.html 当 JSON 解析,把浏览器报错原样弹给用户。
+        .fallback_service(tower::service_fn(move |req: axum::extract::Request| {
+            let svc = static_fallback.clone();
+            async move {
+                let path = req.uri().path();
+                if path == "/api" || path.starts_with("/api/") {
+                    return Ok::<_, Infallible>(api_not_found());
+                }
+                svc.oneshot(req).await.map(|res| res.map(axum::body::Body::new))
+            }
+        }))
         // ⚠️ 必须放在 `fallback_service` **之后**：axum 的 `layer` 只作用于「已经注册的」
         //    路由与 fallback（官方文档：先加路由/fallback，再 layer）。放前面的话它管不到
         //    静态兜底，预渲染页面照样命中不了。

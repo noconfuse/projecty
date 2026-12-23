@@ -49,6 +49,22 @@ async function parseError(response: Response): Promise<ApiClientError> {
   return new ApiClientError(response.status, 'api_error', `API 请求失败：${response.status}`);
 }
 
+/**
+ * 读 JSON 响应体，非 JSON 时给一句人话。
+ *
+ * 不加这层的话，`response.json()` 会把浏览器原文抛出去
+ * （`Unexpected token '<', "<!doctype "... is not valid JSON`），
+ * 调用方 `toastErr(e)` 就把这句英文原样弹给用户 —— 接口不存在、被网关/SPA 兜底回页面时都会发生。
+ */
+async function readJson(response: Response): Promise<unknown> {
+  const text = await response.text();
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new ApiClientError(response.status, 'invalid_response', '服务器返回了无法识别的数据');
+  }
+}
+
 let refreshPromise: Promise<boolean> | null = null;
 
 async function refreshSession(): Promise<boolean> {
@@ -62,7 +78,7 @@ async function refreshSession(): Promise<boolean> {
     }, REFRESH_TIMEOUT_MS)
       .then(async (response) => {
         if (!response.ok) return false;
-        const payload = parseEnvelope<AuthSession>(await response.json());
+        const payload = parseEnvelope<AuthSession>(await readJson(response));
         session.set(payload.data);
         return true;
       })
@@ -85,7 +101,7 @@ async function request<T>(path: string, init: RequestInit = {}, allowRefresh = t
     session.clear();
   }
   if (!response.ok) throw await parseError(response);
-  return parseEnvelope<T>(await response.json());
+  return parseEnvelope<T>(await readJson(response));
 }
 
 export function apiGet<T>(path: string, token?: string, timeoutMs?: number): Promise<ApiEnvelope<T>> {
@@ -188,5 +204,5 @@ export async function apiPutBinary<T>(
     session.clear();
   }
   if (!response.ok) throw await parseError(response);
-  return parseEnvelope<T>(await response.json());
+  return parseEnvelope<T>(await readJson(response));
 }

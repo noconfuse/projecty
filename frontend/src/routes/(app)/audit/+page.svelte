@@ -69,7 +69,7 @@
   // Agent 级风险汇总：按凭证属主聚合（规则映射，不评分）
   let chainAgents = $state<AgentRiskRow[]>([]);
   async function loadAgentRisk() {
-    if (!enterprise) return;
+    if (!capsLoaded || !enterprise) return;
     try {
       const res = await listAgentRisk(7);
       chainAgents = res.data ?? [];
@@ -81,7 +81,7 @@
   let keyRisksLoaded = $state(false);
   let keyRiskBusy = $state('');
   async function loadKeyRisks() {
-    if (!enterprise) return;
+    if (!capsLoaded || !enterprise) return;
     keyRisksLoading = true;
     try {
       const res = await listKeyRisks(7);
@@ -120,7 +120,7 @@
   }
 
   async function loadChains() {
-    if (!enterprise) return;
+    if (!capsLoaded || !enterprise) return;
     chainLoading = true;
     try {
       const res = await listAgentRunTraces(chainRisk ? { risk: chainRisk } : {});
@@ -153,7 +153,7 @@
   let egLoaded = $state(false);
   let egRisk = $state('');
   async function loadEgress() {
-    if (!enterprise) return;
+    if (!capsLoaded || !enterprise) return;
     egLoading = true;
     try {
       const res = await listAgentEgress(egRisk ? { risk: egRisk, limit: 200 } : { limit: 200 });
@@ -188,7 +188,7 @@
 
   async function loadAnomalyTab() {
     // 社区版构建不含 A 系列判定，不发异常检测请求（避免无谓 404/空数据噪音）。
-    if (!auditRisk) return;
+    if (!capsLoaded || !auditRisk) return;
     anomalyTabLoading = true;
     try {
       const resp = await listAdminLogAnomalies({
@@ -601,7 +601,8 @@
         listAdminLogAnomalies({
           projectId: viewMode !== 'member' && selectedProjectId ? selectedProjectId : undefined,
         }).catch(() => null),
-        getAuditIntegrity().catch(() => null),
+        // 仅超级管理员可访问（后端 403）：非超管根本不该发这个请求。
+        isSuperAdmin ? getAuditIntegrity().catch(() => null) : Promise.resolve(null),
       ]);
       statsLogs = mcpResp?.data.items ?? [];
       activeApiKeys = keysResp?.data?.filter((k: ApiKeyView) => !k.revoked_at) ?? [];
@@ -710,10 +711,12 @@
   // —— 每次视角/项目切换, 刷新列表 + 统计 ——
   let prevKey: string | null = null;
   $effect(() => {
-    const key = `${viewMode}:${selectedProjectId}:${me?.id ?? ''}`;
+    // capsLoaded 进 key：能力判定完成前不发任何请求（社区版没有 egress/trace/key-risks 路由，
+    // 抢跑会打出 404 / 兜底页面），判定完成后 key 变化、本 effect 自动补拉一次。
+    const key = `${viewMode}:${selectedProjectId}:${me?.id ?? ''}:${capsLoaded}`;
     if (prevKey === key) return;
     prevKey = key;
-    if (!me) return;
+    if (!me || !capsLoaded) return;
     // 手动切了项目/视角后,旧事件的关联过滤不再适用。
     // viewLogsFor 同一次同步设置 selectedProjectId + linkedFilter,这里比较后相等,不会被误清。
     if (linkedFilter && linkedFilter.projectId !== (selectedProjectId || null)) linkedFilter = null;
@@ -735,11 +738,10 @@
     await loadCapabilities();
     if (!isSuperAdmin) {
       await resolveManagedProjects();
-      // effect 会自动触发后续加载
     } else {
-      // admin 直接加载(项目下拉的选项与日志并行拉)
-      await Promise.all([loadProjectOptions(), loadStats(), loadList(1)]);
+      await loadProjectOptions();
     }
+    // 列表/统计/活动数据统一由上面的 $effect 触发（key 含 capsLoaded，能力判定完会拉一次）。
     // 深链（通知中心风险告警跳转）：?tab=anomalies → 风险视图
     // ⚠️ 放在角色判定之后：PM 的 hasManagedProjects 是异步解析的，提前切会被当成普通成员退回活动
     const initialTab = page.url.searchParams.get('tab');
@@ -1200,7 +1202,7 @@
 {:else if activeTab === 'risk'}
   <!-- 风险视图：H 系列静态定级 + A 系列时序异常判定均为企业版能力，社区版整块走购买门 -->
   {#if !auditRisk}
-    <EnterpriseGate title="审计风险与异常检测" hint="企业版功能，开通授权后可查看。" />
+    <EnterpriseGate title="审计风险与异常检测" />
   {:else}
     {#if viewMode === 'admin'}
     <!-- 处置台：按 Key + Agent 类型聚合，管理者可直接撤销（企业版专属） -->
