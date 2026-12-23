@@ -17,7 +17,11 @@ pub async fn version() -> Json<serde_json::Value> {
 /// 与后端路由注册严格同源：`enterprise = true` 当且仅当 `agent_egress` 模块被编进二进制
 /// （见 `http/routes.rs::enterprise_routes`）。社区版这里恒 false——不是运行时开关，
 /// 是构建时就没编进来，前端无法靠改一个布尔值把判定逻辑变出来。
-pub async fn capabilities() -> Json<serde_json::Value> {
+///
+/// 必须走 `success()` 信封（`{data, meta.request_id}`）：前端 `parseEnvelope` 会校验
+/// 这两个字段，裸 `Json` 会被判成「无法识别的数据」⇒ 前端一律按社区版渲染
+/// （2026-12-21 修：此前企业版网页端也只显示购买门）。
+pub async fn capabilities() -> Json<crate::http::error::ApiEnvelope<serde_json::Value>> {
     let enterprise = {
         #[cfg(feature = "enterprise")]
         {
@@ -28,7 +32,7 @@ pub async fn capabilities() -> Json<serde_json::Value> {
             false
         }
     };
-    Json(serde_json::json!({
+    crate::http::error::success(serde_json::json!({
         "enterprise": enterprise,
         "features": {
             "agent_egress": enterprise,
