@@ -386,11 +386,18 @@ def ensure_periods(pm_token):
     return ids
 
 def ensure_users(admin_token, dept_ids):
-    existing = {u.get("account"): u for u in as_list(api("GET", "/users", admin_token))}
+    # page_size 拉满：默认 30 条，5 个场景的演示账号加起来会超，漏读会被当成「不存在」再 POST 撞 409。
+    existing = {u.get("account"): u for u in as_list(api("GET", "/users?page_size=100", admin_token))}
     ids = {}
     for account, display_name, dept_code, _role in USERS:
         if account in existing:
             ids[account] = existing[account]["id"]
+            # 已存在的账号也把密码对齐到当前 .env 的演示密码。
+            # 旧逻辑直接跳过，于是「.env 里的演示密码换过」或「账号正被登录退避锁着」时
+            # 重跑 seed 修不好，只会在 login_usable 那里抛 401/429 中断。
+            # PATCH 带 password 会一并清掉该账号的失败退避（后端 login_guard.clear）。
+            api("PATCH", f"/users/{ids[account]}", admin_token, {"password": DEMO_PASSWORD})
+            ok(f"账号 {account}({display_name}) 密码已同步")
             continue
         d = api("POST", "/users", admin_token, {
             "account": account,
@@ -457,7 +464,17 @@ def handover_flag(token, task_key, field):
     return bool(hs[-1].get(field))
 
 def login(account, password):
-    d = api("POST", "/auth/login", body={"account": account, "password": password})
+    try:
+        d = api("POST", "/auth/login", body={"account": account, "password": password})
+    except ApiError as e:
+        if e.status == 429:
+            # 登录失败退避是后端**内存态**：连错 5 次锁 15 分钟，重启后端即清零。
+            # 部署时最常见的触发顺序是「先在登录页试登（账号还没建）→ 再跑 seed」。
+            print(f"✗ 账号 {account} 处于登录失败退避：{e.message}")
+            print("  退避按账号记在后端内存里，重启后端即可清零：docker compose restart backend")
+            print("  （升级到含 login_guard.clear 的版本后，建号/改密会自动清退避，不必重启）")
+            sys.exit(1)
+        raise
     return d["access_token"]
 
 def login_usable(account, password):

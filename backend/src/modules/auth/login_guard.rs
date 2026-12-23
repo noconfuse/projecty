@@ -116,6 +116,17 @@ impl LoginGuard {
 
     /// 登录成功后调用：彻底清零，避免「成功一次又立刻进退避」。
     pub fn record_success(&self, account: &str) {
+        self.clear(account);
+    }
+
+    /// 凭证被权威端重设后调用（管理员建号 / 管理员重置密码 / 本人改密）：
+    /// 旧密码已经作废，围绕它累积的失败计数与退避必须一并清掉。
+    ///
+    /// 不清的后果：账号先被连错 5 次进入退避，随后管理员把密码重置成已知值，
+    /// 退避却还在 —— 手里拿着正确密码的人反而登不进去。部署时最容易撞上的顺序是
+    /// 「先在登录页试了几次（账号还没建）→ 再跑 seed 灌演示账号」：账号建好了，
+    /// seed 的第一次登录却拿到 429 直接崩。
+    pub fn clear(&self, account: &str) {
         let mut attempts = self.attempts.lock().unwrap_or_else(|e| e.into_inner());
         attempts.remove(account);
     }
@@ -175,6 +186,21 @@ mod tests {
         assert_eq!(guard.len(), 0);
         assert_eq!(guard.record_failure("alice", t0), Verdict::Allow);
         assert_eq!(guard.check("alice", t0), Verdict::Allow);
+    }
+
+    #[test]
+    fn clear_unlocks_a_locked_account() {
+        // 场景：账号先被连错 5 次锁住，随后管理员建号/重置密码 —— 退避必须立刻作废，
+        // 否则拿着正确密码的人（或 seed 脚本的第一次登录）只会拿到 429。
+        let guard = LoginGuard::new();
+        let t0 = Instant::now();
+        for _ in 0..MAX_FAILURES {
+            guard.record_failure("alice", t0);
+        }
+        assert!(matches!(guard.check("alice", t0), Verdict::RetryAfter(_)));
+        guard.clear("alice");
+        assert_eq!(guard.check("alice", t0), Verdict::Allow, "凭证重设后必须立刻放行");
+        assert_eq!(guard.len(), 0);
     }
 
     #[test]

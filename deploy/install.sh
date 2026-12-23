@@ -279,9 +279,19 @@ if [ -n "$ADMIN_PASSWORD" ]; then
 fi
 
 # ── 6. 可选：演示数据 ──────────────────────────────────────────────
+# 失败**不中断安装**（产品本身已经装好），但必须让「没灌进去」这件事藏不住：
+# 以前这里只 warn 一行就继续，收尾还照常打印演示账号和密码，看起来像成功了，
+# 结果登录页的演示面板能点、账号却不存在或被退避锁着。
+SEED_OK=0
 if [ "$WITH_DEMO" -eq 1 ]; then
   step "灌入演示数据（5 个场景，可能需要几分钟）"
-  bash ./seed.sh || warn "演示数据灌入失败，产品本身已装好。可稍后重跑：./seed.sh"
+  if bash ./seed.sh; then
+    SEED_OK=1
+  else
+    warn "演示数据灌入失败 —— 产品本身已装好，但演示账号现在不可用。"
+    printf '      重跑：cd %s && bash ./seed.sh\n' "$PWD"
+    printf '      （登录失败退避是后端内存态，若报 429 先 docker compose restart backend）\n'
+  fi
 fi
 
 # ── 7. 收尾 ────────────────────────────────────────────────────────
@@ -299,7 +309,12 @@ else
   printf ' 登录密码   （沿用原有密码；忘记可改 .env 后重跑）\n'
 fi
 if [ "$WITH_DEMO" -eq 1 ]; then
-  printf '\n 演示账号   %s\n' "$DEMO_ACCOUNTS"
-  printf ' 演示密码   %s\n' "$(env_value PROJECTY_DEMO_PASSWORD)"
+  if [ "$SEED_OK" -eq 1 ]; then
+    printf '\n 演示账号   %s\n' "$DEMO_ACCOUNTS"
+    printf ' 演示密码   %s\n' "$(env_value PROJECTY_DEMO_PASSWORD)"
+  else
+    printf '\n 演示数据   未灌入（上面的 seed 步骤失败了）\n'
+    printf '            登录页的演示面板现在点了也登不进去，先重跑：bash ./seed.sh\n'
+  fi
 fi
 printf '────────────────────────────────────────────────────────────\n'

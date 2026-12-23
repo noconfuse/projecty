@@ -86,11 +86,20 @@ pub async fn create(State(state): State<AppState>, current_user: SessionUser, Js
     )
     .await
     .map_err(map_error)?;
+    // 新账号的密码是管理员刚定的：把该账号上遗留的失败计数/退避清掉。
+    // 否则「先连错 5 次 → 再建号/重置密码」会让拿着正确密码的人继续被 429 挡在门外
+    // （部署时先在登录页试登、再跑 seed 灌演示账号，就是这个顺序）。
+    state.login_guard.clear(&response.account);
     Ok(success(response))
 }
 
 pub async fn update(State(state): State<AppState>, current_user: SessionUser, Path(user_id): Path<Uuid>, Json(request): Json<UpdateUserRequest>) -> Result<Json<ApiEnvelope<UserView>>, AppError> {
+    let password_reset = request.password.is_some();
     let response = service::update_user(&state.db, &current_user.0, user_id, request).await.map_err(map_error)?;
+    // 管理员重置密码 = 旧凭证作废，账号上的退避必须一起清（同 create 的理由）。
+    if password_reset {
+        state.login_guard.clear(&response.account);
+    }
     Ok(success(response))
 }
 

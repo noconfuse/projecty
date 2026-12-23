@@ -122,6 +122,9 @@ pub async fn reset_onboarding(State(state): State<AppState>, current_user: Curre
 
 pub async fn change_password(State(state): State<AppState>, current_user: SessionUser, Json(request): Json<ChangePasswordRequest>) -> Result<Json<ApiEnvelope<serde_json::Value>>, AppError> {
     service::change_password(&state.db, current_user.user_id, &request.current_password, &request.new_password).await?;
+    // 本人改密成功：旧密码已作废，账号上累积的失败计数/退避一并清掉。
+    // 不清的话，用户改完密码仍可能因为改之前连错 5 次而被继续退避挡在外面。
+    state.login_guard.clear(&current_user.account);
     Ok(success(serde_json::json!({ "message": "密码已修改，请重新登录" })))
 }
 
