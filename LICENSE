@@ -24,20 +24,22 @@ is the legal one.
 
 2. ENTERPRISE CODE — LicenseRef-Projecty-Enterprise (proprietary)
 
-   These files are NOT under AGPL and are NOT part of the dual license:
+   The Enterprise Code is NOT distributed in this public repository. It is
+   maintained in a separate private source tree and linked into enterprise
+   builds at compile time through these seams:
 
-   * enterprise/                                  (entire crate)
-   * backend/src/modules/agent_egress/            (entire module)
-   * backend/src/modules/audit/anomalies_rules.rs (entire file)
+   * `enterprise/src/lib.rs` (`impl` feature)
+   * `backend/src/modules/mod.rs` (`agent_egress` module)
+   * `backend/src/modules/audit/mod.rs` (`anomalies_rules` module)
+   * `backend/src/modules/audit/risk.rs`, `alert_scanner.rs`, `service.rs`
+     (`#[cfg(feature = "enterprise")] include!` seams)
 
-   Plus any block guarded by #[cfg(feature = "enterprise")] inside otherwise
-   community-licensed files (e.g. backend/src/modules/audit/risk.rs,
-   anomalies.rs, alert_scanner.rs, service.rs, mod.rs, system/handlers.rs,
-   http/routes.rs).
-
-   Enterprise Code requires a separate commercial license. The full terms are
-   in LICENSE-ENTERPRISE. The AGPL grants no rights to Enterprise Code, and
-   compiling a community build does not convey any license to it.
+   This public repository contains only interface declarations, empty stubs
+   and build-time seams. A community build compiles without the private tree
+   and contains no enterprise rule logic. Enterprise Code requires a separate
+   commercial license. The full terms are in LICENSE-ENTERPRISE. The AGPL
+   grants no rights to Enterprise Code, and compiling a community build does
+   not convey any license to it.
 
    SPDX identifier: LicenseRef-Projecty-Enterprise
 

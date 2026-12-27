@@ -1,26 +1,23 @@
-// SPDX-License-Identifier: LicenseRef-Projecty-Enterprise
-//! 企业版能力开关。专有许可，见根目录 LICENSE-ENTERPRISE。
-//!
-//! 企业功能与社区版同仓维护，用 `#[cfg(feature = "enterprise")]` 隔离：
-//! 社区版二进制不包含这些代码，也不提供运行时开关。
-//! 本 crate 只暴露一个可供各模块查询的能力标记。
+// SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Commercial
+//! 企业版能力接缝。社区版恒 `false`；`impl` feature 启用时引入公开仓之外的私有实现。
+//! 私有实现路径见 `LICENSE` 第 2 节；本文件不含任何企业判定逻辑。
 
-/// 企业版能力是否可用。社区版构建恒为 `false`；
-/// `enterprise` feature 启用时返回 `true`。
+/// 企业版能力是否可用。社区版构建恒为 `false`。
 pub fn enterprise_available() -> bool {
     #[cfg(feature = "impl")]
     {
-        crate::private::available()
+        mod private {
+            pub fn available() -> bool {
+                include!(concat!(
+                    env!("CARGO_MANIFEST_DIR"),
+                    "/../../private-enterprise/enterprise/src/impl.rs"
+                ))
+            }
+        }
+        private::available()
     }
     #[cfg(not(feature = "impl"))]
     {
         false
-    }
-}
-
-#[cfg(feature = "impl")]
-mod private {
-    pub fn available() -> bool {
-        true
     }
 }

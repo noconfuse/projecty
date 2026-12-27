@@ -8,30 +8,18 @@
 //! （risk_alert，接收人 = active 超管 ∪ 项目 manager）并入队 webhook alert.raised。
 //! 扫描窗口 > 轮询间隔，重叠部分由 alert_events 去重兜底，不漏不重。
 
-#[cfg(feature = "enterprise")]
-use std::collections::{BTreeSet, HashMap};
 
 use chrono::Utc;
-#[cfg(feature = "enterprise")]
-use chrono::Duration;
 use projecty_entity::{milestones, projects};
 use sea_orm::{ColumnTrait, ConnectionTrait, DatabaseBackend, DatabaseConnection, EntityTrait, QueryFilter, Statement, TransactionTrait};
 use uuid::Uuid;
 
 // A/H 系列风险告警的企业版依赖：社区版不编译这些导入。
-#[cfg(feature = "enterprise")]
-use projecty_entity::{operation_logs, project_members, tasks, users};
-#[cfg(feature = "enterprise")]
-use super::anomalies::{self, AnomalyScope};
-#[cfg(feature = "enterprise")]
-use super::risk::{self, RiskLevel};
-#[cfg(feature = "enterprise")]
-use super::service::build_risk_maps;
 
 const POLL_INTERVAL_SECS: u64 = 60;
-/// 扫描窗口（> 轮询间隔，重叠由 alert_events 去重兜底）——仅 A/H 告警段用。
 #[cfg(feature = "enterprise")]
-const SCAN_WINDOW: Duration = Duration::minutes(30);
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../private-enterprise/include/audit/alert_scanner.rs"));
+
 
 pub async fn run(db: DatabaseConnection) {
     tracing::info!("alert scanner started, poll interval = {POLL_INTERVAL_SECS}s");
@@ -56,101 +44,7 @@ pub(crate) async fn scan_once(db: &DatabaseConnection) -> Result<usize, sea_orm:
     fired += scan_milestone_due(db).await?;
 
     #[cfg(feature = "enterprise")]
-    {
-    let since = Utc::now() - SCAN_WINDOW;
-    // 「忽略该规则」白名单：A 系列在 detect 内过滤，H 系列在这里对每条 flag 兜底
-    let ignores = super::rule_ignores::load_ignores(db).await?;
-
-    // ---- A 系列：实时检测结果过滤 high+（§1 决策：critical + high 才告警，medium/low 仪表盘可见即可）----
-    // 超管 scope：managed_project_ids=None 即全量
-    let scope = AnomalyScope {
-        actor_user_id: Uuid::nil(),
-        managed_project_ids: None,
-        project_id: None,
-    };
-    let high_anomalies = anomalies::detect(db, &scope, since).await?.into_iter().filter(|e| e.level >= RiskLevel::High);
-    for event in high_anomalies {
-        // dedup_key：{rule}:{task_id|target_id|api_key_id}:{window_end 至秒}——window_end 取事件内
-        // 最后一跳日志时间，滑动窗口下稳定不变
-        let anchor = event.task_id.or(event.target_id).or(event.api_key_id).map(|id| id.to_string()).unwrap_or_else(|| "none".to_owned());
-        let dedup_key = format!("{}:{}:{}", event.rule, anchor, event.window_end.timestamp());
-        if fire(
-            db,
-            dedup_key,
-            event.rule,
-            level_str(event.level),
-            event.project_id,
-            event.task_id,
-            event.target_id,
-            None,
-            &event.sample_log_ids,
-            &event.summary,
-            event.task_key.as_deref(),
-        )
-        .await?
-        {
-            fired += 1;
-        }
-    }
-
-    // ---- H 系列：窗口内日志逐条求值（evaluate 内置 success 前置，这里 SQL 层先过滤减量）----
-    let rows = operation_logs::Entity::find()
-        .filter(operation_logs::Column::CreatedAt.gte(since))
-        .filter(operation_logs::Column::Result.eq("success"))
-        .all(db)
-        .await?;
-    if rows.is_empty() {
-        return Ok(fired);
-    }
-    let (status_categories, status_orders, member_roles, tasks_with_worklogs) = build_risk_maps(db, &rows).await?;
-    let ctx = risk::RiskContext {
-        status_categories: &status_categories,
-        status_orders: &status_orders,
-        member_roles: &member_roles,
-        tasks_with_worklogs: &tasks_with_worklogs,
-    };
-    // task_key 批量预取（通知深链用）
-    let task_ids: Vec<Uuid> = rows.iter().filter_map(|r| r.task_id).collect::<BTreeSet<_>>().into_iter().collect();
-    let task_keys: HashMap<Uuid, String> = if task_ids.is_empty() {
-        HashMap::new()
-    } else {
-        tasks::Entity::find()
-            .filter(tasks::Column::Id.is_in(task_ids))
-            .all(db)
-            .await?
-            .into_iter()
-            .map(|t| (t.id, t.task_key))
-            .collect()
-    };
-
-    for row in &rows {
-        let ignored = |rule: &str| ignores.is_ignored(rule, row.project_id);
-        for flag in risk::evaluate(row, &ctx).into_iter().filter(|f| f.level >= RiskLevel::High && !ignored(f.rule)) {
-            // dedup_key：{rule}:{log_id}——每条日志最多告一次
-            let dedup_key = format!("{}:{}", flag.rule, row.id);
-            // 日志 summary 带上下文（哪个任务/项目），flag.reason 带风险定性，合并展示
-            let summary = format!("{}：{}", row.summary, flag.reason);
-            let task_key = row.task_id.and_then(|tid| task_keys.get(&tid)).map(String::as_str);
-            if fire(
-                db,
-                dedup_key,
-                flag.rule,
-                level_str(flag.level),
-                row.project_id,
-                row.task_id,
-                None,
-                Some(row.id),
-                &[row.id],
-                &summary,
-                task_key,
-            )
-            .await?
-            {
-                fired += 1;
-            }
-        }
-    }
-    } // end #[cfg(feature = "enterprise")] A/H 风险告警段
+    { fired = scan_risk_alerts(db, fired).await?; }
     Ok(fired)
 }
 
@@ -229,97 +123,3 @@ async fn scan_milestone_due(db: &DatabaseConnection) -> Result<usize, sea_orm::D
     Ok(fired)
 }
 
-/// 去重 + 通知（§4.2/§4.3）：事务内先插 alert_events（ON CONFLICT DO NOTHING，
-/// 0 行 = 已报过直接跳过），再展开接收人写 notifications + 入队 webhook。
-/// 返回是否为本轮新告警。
-#[cfg(feature = "enterprise")]
-#[allow(clippy::too_many_arguments)]
-async fn fire(
-    db: &DatabaseConnection,
-    dedup_key: String,
-    rule: &str,
-    level: &str,
-    project_id: Option<Uuid>,
-    task_id: Option<Uuid>,
-    target_id: Option<Uuid>,
-    log_id: Option<Uuid>,
-    log_ids: &[Uuid],
-    summary: &str,
-    task_key: Option<&str>,
-) -> Result<bool, sea_orm::DbErr> {
-    let txn = db.begin().await?;
-    // 关联日志样本（docs/18 §4）：A 系列存聚合事件的 sample_log_ids，H 系列冗余单条 log_id，
-    // 前端「查看关联日志」按 id 集合精确跳转
-    let log_ids_json = serde_json::json!(log_ids);
-    let inserted = txn
-        .execute_raw(Statement::from_sql_and_values(
-            DatabaseBackend::Postgres,
-            "INSERT INTO alert_events (dedup_key, rule, level, project_id, task_id, target_id, log_id, log_ids, notified_at) VALUES ($1, $2, $3, $4, $5, $6, $7, $8::jsonb, $9) ON CONFLICT (dedup_key) DO NOTHING",
-            vec![dedup_key.into(), rule.into(), level.into(), project_id.into(), task_id.into(), target_id.into(), log_id.into(), log_ids_json.into(), Utc::now().into()],
-        ))
-        .await?;
-    if inserted.rows_affected() == 0 {
-        txn.rollback().await?;
-        return Ok(false);
-    }
-
-    let recipients = alert_recipients(&txn, project_id).await?;
-    // project_key 快照（通知深链 + webhook 项目匹配）；项目已删则退化为平台级事件
-    let project_key = match project_id {
-        Some(pid) => projects::Entity::find_by_id(pid).one(&txn).await?.map(|p| p.project_key),
-        None => None,
-    };
-    crate::modules::notifications::service::notify_alert(&txn, &recipients, summary.to_owned(), task_key.map(str::to_owned), project_key, log_id, Some(level)).await?;
-    txn.commit().await?;
-    Ok(true)
-}
-
-/// 接收人展开（§4.3）：全部 active 超管 ∪（事件有 project_id 时）项目 manager；
-/// manager 查不到时仅超管兜底。
-#[cfg(feature = "enterprise")]
-async fn alert_recipients<C>(conn: &C, project_id: Option<Uuid>) -> Result<Vec<Uuid>, sea_orm::DbErr>
-where
-    C: ConnectionTrait + Send + Sync,
-{
-    let mut ids: Vec<Uuid> = users::Entity::find()
-        .filter(users::Column::SystemRole.eq("super_admin"))
-        .filter(users::Column::IsActive.eq(true))
-        .filter(users::Column::DeletedAt.is_null())
-        .all(conn)
-        .await?
-        .into_iter()
-        .map(|u| u.id)
-        .collect();
-
-    if let Some(pid) = project_id {
-        let manager_ids: Vec<Uuid> = project_members::Entity::find()
-            .filter(project_members::Column::ProjectId.eq(pid))
-            .filter(project_members::Column::Role.eq("manager"))
-            .filter(project_members::Column::RevokedAt.is_null())
-            .all(conn)
-            .await?
-            .into_iter()
-            .map(|m| m.user_id)
-            .collect();
-        if !manager_ids.is_empty() {
-            let active_managers = users::Entity::find()
-                .filter(users::Column::Id.is_in(manager_ids))
-                .filter(users::Column::IsActive.eq(true))
-                .filter(users::Column::DeletedAt.is_null())
-                .all(conn)
-                .await?;
-            ids.extend(active_managers.into_iter().map(|u| u.id));
-        }
-    }
-    Ok(ids)
-}
-
-#[cfg(feature = "enterprise")]
-fn level_str(level: RiskLevel) -> &'static str {
-    match level {
-        RiskLevel::Low => "low",
-        RiskLevel::Medium => "medium",
-        RiskLevel::High => "high",
-        RiskLevel::Critical => "critical",
-    }
-}

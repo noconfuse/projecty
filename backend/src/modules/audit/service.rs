@@ -2745,62 +2745,6 @@ mod tests {
         assert!(!got.contains(&r.actor_user_id.to_string()), "不得回退成裸 UUID");
     }
 
-    // ───────── bucket_risk_counts：风险归桶 ─────────
-
-    #[cfg(feature = "enterprise")]
-    fn empty_risk_ctx<'a>(status: &'a HashMap<Uuid, String>, orders: &'a HashMap<Uuid, i32>, roles: &'a HashMap<(Uuid, Uuid), String>, worklogs: &'a HashSet<Uuid>) -> risk::RiskContext<'a> {
-        risk::RiskContext {
-            status_categories: status,
-            status_orders: orders,
-            member_roles: roles,
-            tasks_with_worklogs: worklogs,
-        }
-    }
-
-    #[cfg(feature = "enterprise")]
-    #[test]
-    fn bucket_risk_counts_skips_low_and_medium_rows_entirely() {
-        // 回归：Medium 行曾在 match 之前 or_default() 出一个 (0,0) 空桶，
-        // 于是 stats 的 TOP3 里混进「未关联项目 · 0」这种没有数字的行。
-        // auth/api_key_revoked 命中 H13 Medium，且 project_id 本来就是 None。
-        let r = row("auth", "api_key_revoked");
-        assert_eq!(r.project_id, None);
-
-        let (status, orders, roles, worklogs) = (HashMap::new(), HashMap::new(), HashMap::new(), HashSet::new());
-        let ctx = empty_risk_ctx(&status, &orders, &roles, &worklogs);
-        let (high, critical, buckets) = bucket_risk_counts(&[r], &ctx, &crate::modules::audit::rule_ignores::IgnoreSet::default());
-
-        assert_eq!((high, critical), (0, 0));
-        assert!(buckets.is_empty(), "Medium 行不得产生任何桶，实际 {:?}", buckets);
-    }
-
-    #[cfg(feature = "enterprise")]
-    #[test]
-    fn bucket_risk_counts_groups_high_and_critical_by_project() {
-        let p1 = Uuid::new_v4();
-        let p2 = Uuid::new_v4();
-
-        let mut crit = row("project", "logical_delete"); // H1 Critical
-        crit.project_id = Some(p1);
-
-        let mut high_same = row("webhook", "webhook_created"); // H19 High
-        high_same.project_id = Some(p1);
-
-        let mut high_unlinked = row("webhook", "webhook_deleted"); // H19 High
-        high_unlinked.project_id = None;
-
-        let mut medium_only = row("wiki", "delete"); // H16 Medium
-        medium_only.project_id = Some(p2);
-
-        let (status, orders, roles, worklogs) = (HashMap::new(), HashMap::new(), HashMap::new(), HashSet::new());
-        let ctx = empty_risk_ctx(&status, &orders, &roles, &worklogs);
-        let (high, critical, buckets) = bucket_risk_counts(&[crit, high_same, high_unlinked, medium_only], &ctx, &crate::modules::audit::rule_ignores::IgnoreSet::default());
-
-        assert_eq!(critical, 1);
-        assert_eq!(high, 2);
-        assert_eq!(buckets.get(&Some(p1)), Some(&(1, 1)), "p1 应有 1 high + 1 critical");
-        assert_eq!(buckets.get(&None), Some(&(1, 0)), "未关联项目桶应保留（它真的有 high）");
-        assert_eq!(buckets.get(&Some(p2)), None, "只有 Medium 的项目不得进榜");
-        assert_eq!(buckets.len(), 2, "只有真的有 high/critical 的项目才配出现在桶里");
-    }
+#[cfg(feature = "enterprise")]
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/../../private-enterprise/include/audit/service_tests.rs"));
 }

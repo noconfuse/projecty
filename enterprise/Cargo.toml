@@ -10,5 +10,5 @@ authors.workspace = true
 [features]
 default = []
 # 企业版能力标记：由 backend / agentd 的 `enterprise` feature 透传启用。
-# 企业功能实现与社区版同仓维护，通过 `#[cfg(feature = "enterprise")]` 隔离。
+# 本 crate 在公开仓只保留能力接缝；真身在公开仓外的私有源码树，仅在启用 impl 时编入。
 impl = []

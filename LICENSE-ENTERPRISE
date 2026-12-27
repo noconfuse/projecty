@@ -5,9 +5,11 @@ SPDX identifier: LicenseRef-Projecty-Enterprise
 
 Copyright (c) 2026 Projecty. All rights reserved.
 
-This license governs only the Enterprise Code of this repository, as defined
-in the root LICENSE file. Enterprise Code is NOT licensed under the GNU Affero
-General Public License and is NOT part of the dual-licensed Community Code.
+This license governs only the Enterprise Code, as defined in the root LICENSE
+file. The Enterprise Code is maintained outside the public repository and is
+linked into enterprise builds through the seams described there. Enterprise
+Code is NOT licensed under the GNU Affero General Public License and is NOT
+part of the dual-licensed Community Code.
 
 1. GRANT
 

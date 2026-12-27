@@ -45,8 +45,8 @@ deploy/docker/projecty-bin/
 # agentd 运行时数据目录(私有快照 / 项目级技能 / 技能开关),只对本机成立,不入库
 /.projecty/
 
-# ⚠️ 企业版私有实现:公开仓只放 trait 声明,私有 crate 内容构建时注入,永不入库。
-enterprise/src/impl/
+# ⚠️ 企业版私有实现在公开仓之外的私有源码树维护，不入库。
+#    公开仓只保留能力接缝与空 stub（见 LICENSE 第 2 节）。
 
 # Logs
 *.log
