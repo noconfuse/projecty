@@ -1,6 +1,6 @@
 # Projecty（朴捷）
 
-助手端 + 网站端共用的单一 workspace。社区版与企业版同仓维护，通过 Cargo feature 区分构建产物。
+助手端 + 网站端共用的单一 workspace。本仓是公开的社区版源码；企业版实现在公开仓之外的私有源码树，构建期通过接缝编入。
 
 - 官网与发布：<https://github.com/noconfuse/projecty>
 - 部署说明：[deploy/README.md](deploy/README.md)
@@ -15,7 +15,7 @@
 | `backend/` | 网站后端 API（`projecty-api`，含 `entity/` `migrations/`） |
 | `frontend/` | 网站前端（SvelteKit） |
 | `mcp-adapter/` | MCP 适配器 |
-| `enterprise/` | 企业版能力实现（由 `enterprise` feature 启用，不编进社区版二进制） |
+| `enterprise/` | 企业版能力接缝（公开仓仅含空 stub 与构建期 `include!` 接缝，不含实现） |
 | `deploy/` `scripts/` | 部署与发布脚本 |
 | `docs/` | 设计文档 + 产品手册（`docs/manual/`）；助手设计文档在 `docs/agent/` |
 
@@ -30,15 +30,15 @@ cargo check --workspace          # 社区版
 cargo test --workspace
 ```
 
-## 社区版 / 企业版构建
+## 构建
 
-企业功能（风险判定、处置、审计增强）与社区版代码同仓维护，用 `#[cfg(feature = "enterprise")]` 隔离。社区版二进制不包含这些代码，也没有运行时开关。
+社区版可仅凭本仓独立构建，不依赖私有源码树，二进制不含企业版判定逻辑，也没有运行时开关：
 
 ```bash
-cargo build --workspace                              # 社区版
-cargo build -p projecty-agentd -p projecty-api \
-  --features enterprise                              # 企业版
+cargo build --workspace
 ```
+
+企业版（风险判定、处置、出站管控、审计增强）的实现不在本公开仓，由维护者在私有源码树构建后交付给授权客户；构建期通过 `LICENSE` 第 2 节列出的接缝编入，不需要维护两份社区版代码。
 
 ## 安装
 
@@ -67,7 +67,7 @@ curl -fsSL https://github.com/noconfuse/projecty/releases/latest/download/instal
 本仓分两类代码，边界见 [LICENSE](LICENSE)：
 
 - **社区代码**：AGPL-3.0 或商业许可，二选一。
-- **企业代码**（`enterprise/`、`agent_egress/`、`anomalies_rules.rs` 及各文件中由 `enterprise` feature 保护的代码块）：专有许可，见 [LICENSE-ENTERPRISE](LICENSE-ENTERPRISE)，需单独商业授权。
+- **企业代码**：不在本公开仓分发，位于私有源码树，专有许可，见 [LICENSE-ENTERPRISE](LICENSE-ENTERPRISE)，需单独商业授权；本仓只保留接口声明、空 stub 与构建期接缝。
 
 商标权保留，第三方组件见 [NOTICE](NOTICE)。
 
